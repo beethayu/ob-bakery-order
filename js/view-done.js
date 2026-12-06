@@ -2,25 +2,33 @@
 function buildOrderSummaryText(o) {
   const deposit = calcDeposit(o.total);
   const remain = Math.max(0, (Number(o.total) || 0) - deposit);
+  const dv = o.delivery && o.delivery.method === 'delivery' ? o.delivery : null;
+  const fee = dv ? Number(dv.fee) || 0 : 0;
+  const isNew = o.customerType === 'new';
   const lines = [
     `🎂 ออเดอร์ร้าน ${SHOP_INFO.name}`,
     `รหัสออเดอร์: ${o.code}`,
-    `ผู้สั่ง: ${o.name} (โทร. ${o.phone})`,
-    o.fbName ? `Facebook: ${o.fbName}` : '',
-    o.delivery && o.delivery.method === 'delivery'
-      ? ['จัดส่ง: ' + formatThaiDate(o.pickupDate) + ' ' + o.delivery.slotLabel + ' · ' + o.delivery.zoneName, 'ที่อยู่: ' + o.delivery.address, o.delivery.mapLink ? 'แผนที่: ' + o.delivery.mapLink : ''].filter(Boolean).join('\n')
-      :`วันรับเค้ก: ${formatThaiDate(o.pickupDate)} เวลา ${o.pickupTime} น.`,
+    '',
+    `ผู้สั่ง: ${o.name}`,
+    `โทร: ${o.phone}`,
+    o.fbName ? `Facebook: ${o.fbName}` : null,
+    dv ? `จัดส่ง: ${formatThaiDate(o.pickupDate)}` : `วันรับเค้ก: ${formatThaiDate(o.pickupDate)} เวลา ${o.pickupTime} น.`,
+    dv ? `รอบส่ง: ${String(dv.slotLabel || '').replace(/\s*\((.*)\)\s*$/, ' $1')}` : null,
+    dv ? `โซน: ${dv.zoneName}` : null,
+    dv ? `ที่อยู่: ${dv.address}` : null,
+    dv && dv.mapLink ? `แผนที่: ${dv.mapLink}` : null,
+    '',
+    ...o.items.map(it => `• ${it.name} ${sizeText(it.sizeLabel)} × ${it.qty} = ${fmt(it.price * it.qty)} บ.`),
     `ป้ายหน้าเค้ก: ${o.topper}`,
-    o.note ? `หมายเหตุ: ${o.note}` : '',
-    `--------------------`,
-    ...o.items.map(it => `• ${it.name} (${it.sizeLabel}) x${it.qty} = ${fmt(it.price * it.qty)} บ.`),
-    `--------------------`,
-    `ยอดรวมค่าเค้ก: ${fmt(o.total)} บาท`,
-    o.delivery && o.delivery.method === 'delivery' ? `ค่าจัดส่ง: ${o.delivery.fee ? fmt(o.delivery.fee) + ' บาท (ชำระวันส่งของ)' : 'ส่งฟรี'}` : '',
-    o.customerType === 'new'
-      ? `ยอดมัดจำ (${SHOP_INFO.payment.depositPercent}%): ${fmt(deposit)} บาท (${remainLabel(o.total, o.delivery && o.delivery.fee)})\n(ลูกค้าใหม่ — แจ้งรหัสออเดอร์และส่งสลิปโอนมัดจำครับ)`
-      : `(ลูกค้าเก่า — ชำระเงินวันรับเค้ก)`
-  ].filter(Boolean);
+    o.note ? `หมายเหตุ: ${o.note}` : null,
+    '',
+    dv ? `ค่าเค้ก: ${fmt(o.total)} บาท` : `ยอดรวม: ${fmt(o.total)} บาท`,
+    dv ? `ค่าจัดส่ง: ${fee ? fmt(fee) + ' บาท' : 'ส่งฟรี'}` : null,
+    isNew ? `มัดจำ ${SHOP_INFO.payment.depositPercent}%: ${fmt(deposit)} บาท` : null,
+    `จ่ายวันรับเค้ก: ${fmt(remain + fee)} บาท`,
+    '',
+    isNew ? 'ลูกค้าใหม่ — ส่งสลิปโอนมัดจำในแชทนี้ได้เลยครับ' : 'ลูกค้าเก่า — ชำระเงินวันรับเค้กครับ'
+  ].filter(x => x != null);
   return lines.join('\n');
 }
 
@@ -150,7 +158,7 @@ function viewDone() {
         • ป้ายหน้าเค้ก: ${esc(o.topper)}<br>
         ${o.note ? `• หมายเหตุ: ${esc(o.note)}<br>` : ''}
         <hr style="border:none;border-top:1px solid var(--border);margin:10px 0">
-        ${o.items.map(it => `• ${esc(it.name)} (${esc(it.sizeLabel)}) × ${it.qty} = <b>${fmt(it.price * it.qty)} บ.</b>`).join('<br>')}
+        ${o.items.map(it => `• ${esc(it.name)} ${esc(sizeText(it.sizeLabel))} × ${it.qty} = <b>${fmt(it.price * it.qty)} บ.</b>`).join('<br>')}
         <div style="margin-top:10px;font-size:18px;font-weight:800;color:var(--primary-dark)">ยอดรวมทั้งหมด: ${fmt(o.total)} บาท</div>
         ${o.delivery && o.delivery.method === 'delivery' ? `<div style="margin-top:4px">ค่าจัดส่ง: <b>${o.delivery.fee ? fmt(o.delivery.fee) + ' บาท' : 'ส่งฟรี'}</b> (ชำระวันส่งของ)</div>` : ''}
       </div>

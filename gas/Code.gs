@@ -74,25 +74,29 @@ function thDate_(s) {
 function orderText_(o) {
   const d = o.delivery || {};
   const isDeliv = d.method === 'delivery';
+  const fee = isDeliv ? Number(d.fee) || 0 : 0, total = Number(o.total) || 0;
+  const dep = o.customerType === 'regular' ? 0 : Math.ceil(total * 0.5);
+  const slot = String(d.slotLabel || '').replace(/\s*\((.*)\)\s*$/, ' · $1'); // "รอบเช้า (10.00 – 12.00 น.)" → "รอบเช้า · 10.00 – 12.00 น."
   const lines = [
     '🔔 ออเดอร์ใหม่ ' + o.code,
-    (o.customerType === 'regular' ? '⭐ ลูกค้าเก่า' : '🆕 ลูกค้าใหม่ (รอโอนมัดจำ)'),
-    '👤 ' + (o.name || '-') + ' · ' + (o.phone || '-'),
-    isDeliv
-      ? '🚗 จัดส่ง ' + thDate_(o.pickupDate) + ' ' + (d.slotLabel || '') + '\n   ' + (d.zoneName || '') + '\n   📍 ' + (d.address || '-') + (d.mapLink ? '\n   ' + d.mapLink : '')
-      : '🏠 รับเอง ' + thDate_(o.pickupDate) + ' ' + (o.pickupTime || '') + ' น.',
-    '──────────',
-    ...(o.items || []).map(it => '• ' + it.name + ' (' + it.sizeLabel + ') ×' + it.qty),
-    '──────────',
-    '💰 ค่าเค้ก ' + fmt_(o.total) + ' บ.' + (isDeliv ? (d.fee ? ' + ค่าส่ง ' + fmt_(d.fee) + ' บ.' : ' · ส่งฟรี') : ''),
-    (function () {
-      const fee = isDeliv ? Number(d.fee) || 0 : 0, total = Number(o.total) || 0;
-      const dep = o.customerType === 'regular' ? 0 : Math.ceil(total * 0.5);
-      return (dep ? '💳 มัดจำ 50%: ' + fmt_(dep) + ' บ. · ' : '') + '💵 เก็บหน้างาน ' + fmt_(total - dep + fee) + ' บ.';
-    })(),
-    o.topper ? '🏷️ ' + o.topper : '',
-    o.note ? '📝 ' + o.note : ''
-  ].filter(Boolean);
+    o.customerType === 'regular' ? '⭐ ลูกค้าเก่า' : '🆕 ลูกค้าใหม่ · รอโอนมัดจำ',
+    '',
+    '👤 ' + (o.name || '-'),
+    '📞 ' + (o.phone || '-'),
+    isDeliv ? '🚗 จัดส่ง ' + thDate_(o.pickupDate) : '🏠 รับเองที่ร้าน ' + thDate_(o.pickupDate) + ' · ' + (o.pickupTime || '') + ' น.',
+    isDeliv ? '🕙 ' + slot : null,
+    isDeliv ? '📌 ' + (d.zoneName || '-') : null,
+    isDeliv ? '📍 ' + (d.address || '-') : null,
+    isDeliv && d.mapLink ? '🗺️ ' + d.mapLink : null,
+    '',
+    ...(o.items || []).map(it => '• ' + it.name + ' ' + sizeText_(it.sizeLabel) + ' × ' + it.qty),
+    o.topper ? '🏷️ ' + o.topper : null,
+    o.note ? '📝 ' + o.note : null,
+    '',
+    '💰 ค่าเค้ก ' + fmt_(total) + ' บ.' + (isDeliv ? (fee ? ' + ค่าส่ง ' + fmt_(fee) + ' บ.' : ' · ส่งฟรี') : ''),
+    dep ? '💳 มัดจำ 50% ' + fmt_(dep) + ' บ.' : null,
+    '💵 เก็บหน้างาน ' + fmt_(total - dep + fee) + ' บ.'
+  ].filter(x => x != null).filter((x, i, a) => x !== '' || (a[i - 1] !== '' && i > 0));
   return lines.join('\n').slice(0, 4900);
 }
 
@@ -137,9 +141,10 @@ function handleLineEvents_(events) {
     try {
       const list = recipients_();
       if (join && text === join) {
-        if (list.indexOf(uid) < 0) list.push(uid);
+        const already = list.indexOf(uid) >= 0;
+        if (!already) list.push(uid);
         props.setProperty('LINE_TO', list.join(','));
-        reply = '✅ เปิดแจ้งเตือนออเดอร์ใหม่ให้แล้ว (ตอนนี้มี ' + list.length + ' คนรับ)\nพิมพ์ "หยุดแจ้งเตือน" เพื่อปิด';
+        reply = (already ? '✅ คุณอยู่ในรายชื่อรับแจ้งเตือนอยู่แล้ว' : '✅ เปิดแจ้งเตือนออเดอร์ใหม่ให้แล้ว') + '\nตอนนี้มีคนรับแจ้งเตือน ' + list.length + ' คน\n\nพิมพ์ "หยุดแจ้งเตือน" เพื่อปิด';
       } else if (text === 'หยุดแจ้งเตือน' && list.indexOf(uid) >= 0) {
         props.setProperty('LINE_TO', list.filter(x => x !== uid).join(','));
         reply = '🔕 ปิดแจ้งเตือนออเดอร์ให้แล้ว';
@@ -155,3 +160,6 @@ function handleLineEvents_(events) {
 function testLine() {
   pushLine_('✅ ทดสอบแจ้งเตือนออเดอร์ OB Bakery — ถ้าเห็นข้อความนี้แปลว่าตั้งค่าถูกแล้ว');
 }
+
+// "1 ปอนด์ (6\")" → "1 ปอนด์" (ตัดวงเล็บซ้อน อ่านง่ายใน LINE)
+function sizeText_(s) { return String(s || '').replace(/\s*\(\d+(\.\d+)?"\)/g, '').trim(); }

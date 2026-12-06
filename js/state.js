@@ -86,6 +86,9 @@ function legacyCopy(txt) {
   } catch (e) { return false; }
 }
 
+// "1 ปอนด์ (6\")" → "1 ปอนด์" (ตัดวงเล็บซ้อนในข้อความสรุป)
+function sizeText(s) { return String(s || "").replace(/\s*\(\d+(\.\d+)?"\)/g, "").trim(); }
+
 // มัดจำลูกค้าใหม่ (ปัดขึ้นเป็นบาทเต็ม)
 function calcDeposit(total) {
   const pct = (SHOP_INFO.payment && SHOP_INFO.payment.depositPercent) || 50;

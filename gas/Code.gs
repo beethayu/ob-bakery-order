@@ -1,14 +1,17 @@
 // OB Bakery — แจ้งเตือนออเดอร์ใหม่เข้า LINE (Apps Script ตัวส่งต่อ · ฟรี ไม่ต้องใช้ Blaze)
 // หน้าบ้านสั่งสำเร็จ → POST {code} มาที่นี่ → อ่านออเดอร์จริงจาก Firestore (get ตามรหัส ตาม Rules)
-// → ส่ง LINE ไปหาเจ้าของร้านคนเดียว (push ถึง LINE_TO ไม่ใช่ broadcast ลูกค้า)
+// → ส่ง LINE ไปหาคนในรายชื่อ LINE_TO เท่านั้น (ไม่ใช่ broadcast)
 // กันสแปม: ต้องมีออเดอร์จริงใน Firestore + สั่งไม่เกิน 30 นาที + รหัสเดียวส่งครั้งเดียว
-// Script Properties: LINE_TOKEN (Channel access token) · LINE_TO (Your user ID ใน LINE Developers)
+// Script Properties: LINE_TOKEN (Channel access token) · LINE_TO (user ID คั่นด้วยจุลภาค) · JOIN_CODE (รหัสลับเพิ่มคนรับแจ้งเตือน)
+// เพิ่มคนรับ: แอดเพื่อน OA แล้วพิมพ์ JOIN_CODE ในแชต (ต้องเปิด Webhook ใน LINE Developers ชี้มาที่ URL /exec นี้)
+//   พิมพ์ "หยุดแจ้งเตือน" = เอาตัวเองออก
 
 const FS_DOC = 'https://firestore.googleapis.com/v1/projects/ob-homemade-bakery/databases/(default)/documents/orders/';
 
 function doPost(e) {
   try {
     const body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    if (Array.isArray(body.events)) { handleLineEvents_(body.events); return out_({ ok: true }); }
     const code = String(body.code || '').toUpperCase();
     if (!/^OB-\d{4}-[A-Z0-9]{4}$/.test(code)) return out_({ ok: false, error: 'bad code' });
     const cache = CacheService.getScriptCache();
@@ -84,18 +87,58 @@ function orderText_(o) {
   return lines.join('\n').slice(0, 4900);
 }
 
-function pushLine_(text) {
-  const p = PropertiesService.getScriptProperties();
-  const token = p.getProperty('LINE_TOKEN'), to = p.getProperty('LINE_TO');
-  if (!token || !to) throw new Error('ยังไม่ได้ตั้ง LINE_TOKEN / LINE_TO');
-  const r = UrlFetchApp.fetch('https://api.line.me/v2/bot/message/push', {
+function recipients_() {
+  return String(PropertiesService.getScriptProperties().getProperty('LINE_TO') || '')
+    .split(',').map(s => s.trim()).filter(s => /^U[0-9a-f]{32}$/.test(s));
+}
+
+function lineApi_(path, payload) {
+  const token = PropertiesService.getScriptProperties().getProperty('LINE_TOKEN');
+  if (!token) throw new Error('ยังไม่ได้ตั้ง LINE_TOKEN');
+  const r = UrlFetchApp.fetch('https://api.line.me/v2/bot/message/' + path, {
     method: 'post',
     contentType: 'application/json',
     headers: { Authorization: 'Bearer ' + token },
-    payload: JSON.stringify({ to: to, messages: [{ type: 'text', text: text }] }),
+    payload: JSON.stringify(payload),
     muteHttpExceptions: true
   });
   if (r.getResponseCode() !== 200) throw new Error('LINE ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 200));
+}
+
+function pushLine_(text) {
+  const to = recipients_();
+  if (!to.length) throw new Error('ยังไม่ได้ตั้ง LINE_TO');
+  const messages = [{ type: 'text', text: text }];
+  if (to.length === 1) lineApi_('push', { to: to[0], messages });
+  else lineApi_('multicast', { to: to, messages });
+}
+
+// แชตจาก LINE (Webhook): พิมพ์ JOIN_CODE = เพิ่มตัวเองเข้ารายชื่อรับแจ้งเตือน · "หยุดแจ้งเตือน" = เอาออก
+function handleLineEvents_(events) {
+  const props = PropertiesService.getScriptProperties();
+  const join = String(props.getProperty('JOIN_CODE') || '').trim();
+  events.forEach(ev => {
+    if (ev.type !== 'message' || !ev.message || ev.message.type !== 'text' || !ev.source || !ev.source.userId) return;
+    const text = String(ev.message.text || '').trim();
+    const uid = ev.source.userId;
+    const lock = LockService.getScriptLock();
+    lock.waitLock(10000);
+    let reply = '';
+    try {
+      const list = recipients_();
+      if (join && text === join) {
+        if (list.indexOf(uid) < 0) list.push(uid);
+        props.setProperty('LINE_TO', list.join(','));
+        reply = '✅ เปิดแจ้งเตือนออเดอร์ใหม่ให้แล้ว (ตอนนี้มี ' + list.length + ' คนรับ)\nพิมพ์ "หยุดแจ้งเตือน" เพื่อปิด';
+      } else if (text === 'หยุดแจ้งเตือน' && list.indexOf(uid) >= 0) {
+        props.setProperty('LINE_TO', list.filter(x => x !== uid).join(','));
+        reply = '🔕 ปิดแจ้งเตือนออเดอร์ให้แล้ว';
+      }
+    } finally { lock.releaseLock(); }
+    if (reply && ev.replyToken) {
+      try { lineApi_('reply', { replyToken: ev.replyToken, messages: [{ type: 'text', text: reply }] }); } catch (e) {}
+    }
+  });
 }
 
 // กดรันในหน้า Apps Script เพื่อทดสอบ (ครั้งแรกจะขออนุญาตเชื่อมต่อภายนอก)

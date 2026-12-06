@@ -10,8 +10,9 @@ async function saveOrderToCloud(ord) {
   const ref = db.collection('orders').doc(ord.code);
   const job = db.runTransaction(async tx => {
     const snap = await tx.get(ref);
-    if (snap.exists && snap.data().createdAtMs !== ord.createdAtMs) {
-      throw new Error('DUPLICATE_CODE');
+    if (snap.exists) {
+      if (snap.data().createdAtMs !== ord.createdAtMs) throw new Error('DUPLICATE_CODE');
+      return; // ส่งสำเร็จไปแล้วรอบก่อน (เน็ตหลุดตอนรอตอบ) ไม่เขียนซ้ำ เพราะ Rules ห้ามแก้ออเดอร์
     }
     tx.set(ref, ord);
   });
@@ -76,22 +77,7 @@ async function searchOrdersFromCloud(rawQuery) {
       saveOrderToLocal(d);
     }
 
-    // 2. ค้นหาจากเบอร์โทร (แบบตรงกัน)
-    const cleanPhone = q.replace(/[-\s]/g, '');
-    const snapPhone1 = await db.collection('orders').where('phone', '==', q).get();
-    snapPhone1.forEach(doc => {
-      const d = doc.data();
-      resultsMap[d.code] = d;
-      saveOrderToLocal(d);
-    });
-    if (cleanPhone && cleanPhone !== q) {
-      const snapPhone2 = await db.collection('orders').where('phoneClean', '==', cleanPhone).get();
-      snapPhone2.forEach(doc => {
-        const d = doc.data();
-        resultsMap[d.code] = d;
-        saveOrderToLocal(d);
-      });
-    }
+    // ไม่ค้นด้วยเบอร์โทรแล้ว: ต้องเปิดให้ทุกคนอ่านรายการออเดอร์ (ข้อมูลลูกค้าหลุด)
 
     const list = Object.values(resultsMap).sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
     statusCloudResults = list;

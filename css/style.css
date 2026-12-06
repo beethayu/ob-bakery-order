@@ -19,14 +19,15 @@
     --shadow: 0 4px 16px rgba(84, 46, 25, 0.08);
   }
   * { box-sizing: border-box; }
+  /* iOS 26: html + body ต้องเป็นสีเดียวกับ theme-color (พื้นครีมของหน้าอยู่ที่ #appWrap) */
+  html, body { background: var(--primary-dark); }
+  #appWrap { background: var(--bg); min-height: 100vh; padding-bottom: 100px; }
   body {
     margin: 0;
     font-family: 'Sarabun', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    background: var(--bg);
     color: var(--text);
     font-size: 17px;
     line-height: 1.55;
-    padding-bottom: 100px;
   }
 
   /* Top Header */

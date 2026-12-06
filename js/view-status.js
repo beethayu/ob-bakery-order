@@ -6,9 +6,9 @@ function viewStatus() {
   return `
     <div class="card">
       <h2 style="margin:0 0 8px;color:var(--primary-dark)">🔍 เช็กสถานะออเดอร์ของคุณ</h2>
-      <p style="margin:0 0 14px;color:var(--muted)">กรอก <b>รหัสออเดอร์</b> (เช่น OB-1220-1234) หรือ <b>เบอร์โทรศัพท์</b> เพื่อดึงสถานะล่าสุดจากร้าน</p>
+      <p style="margin:0 0 14px;color:var(--muted)">กรอก <b>รหัสออเดอร์</b> (เช่น OB-1220-1234 ดูได้จากหน้าสั่งสำเร็จ) เพื่อดึงสถานะล่าสุดจากร้าน</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
-        <input type="text" id="searchCode" style="flex:1;min-width:220px" value="${esc(statusSearchText)}" placeholder="พิมพ์รหัสออเดอร์ หรือ เบอร์โทร..." onkeydown="if(event.key==='Enter') handleStatusSearch()">
+        <input type="text" id="searchCode" style="flex:1;min-width:220px" value="${esc(statusSearchText)}" placeholder="พิมพ์รหัสออเดอร์ เช่น OB-1220-1234" onkeydown="if(event.key==='Enter') handleStatusSearch()">
         <button class="btn btn-primary" style="width:auto;padding:12px 22px" onclick="handleStatusSearch()">
           ${statusSearching ? '⏳ กำลังค้นหา...' : '🔍 ค้นหาสถานะ'}
         </button>
@@ -39,7 +39,7 @@ function clearStatusSearch() {
 
 function renderStatusCards(list) {
   if (!list || !list.length) {
-    return `<div class="card" style="text-align:center;color:var(--muted)">ไม่พบออเดอร์ที่ค้นหา กรุณาตรวจสอบรหัสออเดอร์หรือเบอร์โทรอีกครั้งครับ</div>`;
+    return `<div class="card" style="text-align:center;color:var(--muted)">ไม่พบออเดอร์ที่ค้นหา กรุณาตรวจสอบรหัสออเดอร์อีกครั้งครับ</div>`;
   }
   return list.map(o => `
     <div class="card">

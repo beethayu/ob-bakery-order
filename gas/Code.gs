@@ -90,10 +90,11 @@ function orderText_(o) {
     isDeliv && d.mapLink ? '🗺️ ' + d.mapLink : null,
     '',
     ...(o.items || []).map(it => '• ' + it.name + ' ' + sizeText_(it.sizeLabel) + ' × ' + it.qty),
+    ...(o.addons || []).map(x => '🎁 ' + x.name + ' × ' + x.qty),
     o.topper ? '🏷️ ' + o.topper : null,
     o.note ? '📝 ' + o.note : null,
     '',
-    '💰 ค่าเค้ก ' + fmt_(total) + ' บ.' + (isDeliv ? (fee ? ' + ค่าส่ง ' + fmt_(fee) + ' บ.' : ' · ส่งฟรี') : ''),
+    ((o.addons || []).length ? '💰 ค่าเค้ก+ของเสริม ' : '💰 ค่าเค้ก ') + fmt_(total) + ' บ.' + (isDeliv ? (fee ? ' + ค่าส่ง ' + fmt_(fee) + ' บ.' : ' · ส่งฟรี') : ''),
     dep ? '💳 มัดจำ 50% ' + fmt_(dep) + ' บ.' : null,
     '💵 เก็บหน้างาน ' + fmt_(total - dep + fee) + ' บ.'
   ].filter(x => x != null).filter((x, i, a) => x !== '' || (a[i - 1] !== '' && i > 0));

@@ -10,7 +10,8 @@ const SHOP_INFO = {
     depositPercent: 50,
     bankName: 'ธนาคารไทยพาณิชย์',
     accountNo: '235-2-38008-5',
-    accountName: 'ภัททิยา ศักดิ์สงวนมนูญ'
+    accountName: 'ภัททิยา ศักดิ์สงวนมนูญ',
+    promptPayId: '0813786050' // พร้อมเพย์ที่ผูกบัญชี SCB ข้างบน (ผู้ใช้ยืนยัน 8 ธ.ค. 69) · QR ฝังยอดมัดจำ
   }
 };
 
@@ -147,4 +148,12 @@ const MENU_ITEMS = [
       { label: 'กล่อง 4 ลูก', size: null, price: 50 }
     ]
   }
+];
+
+// ของเสริมหน้าตะกร้า (ไม่บังคับ) — ราคาร่างไว้ก่อน แก้ที่นี่ที่เดียว · ไม่นับเข้าคิวผลิตเค้ก
+const ADDON_ITEMS = [
+  { id: 'addon_num_candle', name: 'เทียนตัวเลข', price: 20, emoji: '🕯️' },
+  { id: 'addon_spiral_candle', name: 'เทียนเกลียวสีทอง', price: 15, emoji: '✨' },
+  { id: 'addon_card', name: 'การ์ดอวยพร', price: 10, emoji: '💌' },
+  { id: 'addon_icepack', name: 'เจลเย็น (สำหรับเดินทางไกล)', price: 15, emoji: '❄️' }
 ];

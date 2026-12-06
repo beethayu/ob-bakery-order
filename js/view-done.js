@@ -19,6 +19,7 @@ function buildOrderSummaryText(o) {
     dv && dv.mapLink ? `แผนที่: ${dv.mapLink}` : null,
     '',
     ...o.items.map(it => `• ${it.name} ${sizeText(it.sizeLabel)} × ${it.qty} = ${fmt(it.price * it.qty)} บ.`),
+    ...(o.addons || []).map(a => `• ${a.name} × ${a.qty} = ${fmt(a.price * a.qty)} บ.`),
     `ป้ายหน้าเค้ก: ${o.topper}`,
     o.note ? `หมายเหตุ: ${o.note}` : null,
     '',
@@ -41,6 +42,13 @@ function renderBankBox(total, fee) {
     <div class="bank-box">
       <div class="bank-head">💳 ยอดมัดจำที่ต้องโอน (${p.depositPercent}%): <span class="bank-amt">${fmt(deposit)} บาท</span></div>
       <div class="bank-remain">(${remainLabel(total, fee)})</div>
+      ${(() => { const q = promptPayQrUrl(deposit); return q ? `<div class="pp-box">
+        <div class="pp-title">📱 สแกนจ่ายมัดจำ <b>${fmt(deposit)} บาท</b> (ยอดขึ้นอัตโนมัติ)</div>
+        <img class="pp-qr" src="${q}" alt="QR พร้อมเพย์ มัดจำ ${fmt(deposit)} บาท">
+        <div class="pp-name">พร้อมเพย์ · ${esc(p.accountName)}</div>
+        <a class="btn btn-outline btn-sm pp-save" href="${q}" download="OB-มัดจำ-${deposit}.gif">💾 บันทึกรูป QR</a>
+        <div class="pp-hint">หรือกดค้างที่รูป → บันทึกรูปภาพ แล้วเปิดแอปธนาคาร → สแกน → เลือกรูปจากอัลบั้ม</div>
+      </div>` : ''; })()}
       <div class="bank-acc">
         <div>🏦 <b>${esc(p.bankName)}</b></div>
         <div class="bank-row">
@@ -159,8 +167,18 @@ function viewDone() {
         ${o.note ? `• หมายเหตุ: ${esc(o.note)}<br>` : ''}
         <hr style="border:none;border-top:1px solid var(--border);margin:10px 0">
         ${o.items.map(it => `• ${esc(it.name)} ${esc(sizeText(it.sizeLabel))} × ${it.qty} = <b>${fmt(it.price * it.qty)} บ.</b>`).join('<br>')}
+        ${(o.addons || []).map(a => `<br>• ${esc(a.name)} × ${a.qty} = <b>${fmt(a.price * a.qty)} บ.</b>`).join('')}
         <div style="margin-top:10px;font-size:18px;font-weight:800;color:var(--primary-dark)">ยอดรวมทั้งหมด: ${fmt(o.total)} บาท</div>
         ${o.delivery && o.delivery.method === 'delivery' ? `<div style="margin-top:4px">ค่าจัดส่ง: <b>${o.delivery.fee ? fmt(o.delivery.fee) + ' บาท' : 'ส่งฟรี'}</b> (ชำระวันส่งของ)</div>` : ''}
+      </div>
+
+      <div class="care-box">
+        <div class="care-title">🧊 วิธีเก็บรักษาและทานให้อร่อย</div>
+        <ol>
+          <li>แช่ตู้เย็นช่องธรรมดา เก็บได้ 3–5 วัน (ปิดฝา/ใส่กล่องให้สนิท กันเนื้อเค้กแห้ง)</li>
+          <li>นำออกจากตู้เย็นวางคลายเย็น 10–15 นาทีก่อนทาน เนื้อเค้กและครีมจะนุ่มที่สุด</li>
+          <li>ระหว่างเดินทาง วางเค้กบนพื้นราบในรถและเปิดแอร์ อย่าวางตากแดด</li>
+        </ol>
       </div>
 
       <div style="margin-top:18px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">

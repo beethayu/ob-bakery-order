@@ -133,12 +133,16 @@ async function loadBoard() {
 
 // ---- วันที่ปิดรับออเดอร์ (คิวเต็ม) · ร้านตั้งในหลังบ้าน → Firestore shopConfig/schedule { closedDates: ['YYYY-MM-DD'] } ----
 let closedDates = [];
+let dailyQuotaCakes = 0; // 0 = ไม่จำกัด
+const quotaBooked = {}; // วันที่ -> จำนวนก้อนที่จองแล้ว (จาก orderBoard)
 async function loadClosedDates() {
   if (!firebaseReady || !db) return;
   try {
     const s = await db.collection('shopConfig').doc('schedule').get();
     const today = getMinDateStr(); // ก่อนวันนี้+2 สั่งไม่ได้อยู่แล้ว ไม่ต้องโชว์
     closedDates = ((s.exists && s.data().closedDates) || []).filter(d => typeof d === 'string' && d >= today).sort();
+    dailyQuotaCakes = Math.max(0, Number(s.exists && s.data().dailyQuotaCakes) || 0);
+    if (currentTab === 'checkout') refreshQuota();
     if (currentTab === 'checkout') { updateDateWarn(); const l = document.getElementById('closedList'); if (l) l.outerHTML = closedListHtml(); }
   } catch (e) { console.warn('closedDates', e); }
 }
@@ -151,5 +155,41 @@ function closedListHtml() {
 function updateDateWarn() {
   const el = document.getElementById('fDateWarn');
   const d = (document.getElementById('fDate') || {}).value || formState.pickupDate;
+  refreshQuota();
   if (el) el.innerHTML = isClosedDate(d) ? `<div class="notice-box notice-amber" style="margin-top:8px">⛔ ขออภัย วันที่ ${formatThaiDate(d)} คิวอบเต็มแล้ว กรุณาเลือกวันอื่นครับ</div>` : '';
+}
+
+// ---- โควต้าก้อนต่อวัน: นับจาก orderBoard (สาธารณะ ไม่มีข้อมูลส่วนตัว) เฉพาะที่ไม่ยกเลิก ----
+function cartCakeCount() { return cart.filter(c => Number(c.size) > 0).reduce((s, c) => s + c.qty, 0); }
+async function refreshQuota() {
+  const d = (document.getElementById('fDate') || {}).value || formState.pickupDate;
+  if (!dailyQuotaCakes || !firebaseReady || !db || !d) { paintQuota(d); return; }
+  try {
+    const snap = await db.collection('orderBoard').where('pickupDate', '==', d).get();
+    let n = 0;
+    snap.forEach(x => { const b = x.data(); if (b.status !== 'ยกเลิก') n += Number(b.totalCakes != null ? b.totalCakes : b.itemCount) || 0; });
+    quotaBooked[d] = n;
+  } catch (e) { console.warn('quota', e); }
+  paintQuota(d);
+}
+function quotaRemain(d) { return dailyQuotaCakes && quotaBooked[d] != null ? dailyQuotaCakes - quotaBooked[d] : null; }
+function paintQuota(d) {
+  const el = document.getElementById('fQuota');
+  if (!el) return;
+  const r = quotaRemain(d);
+  if (r == null || isClosedDate(d)) { el.innerHTML = ''; return; }
+  const want = cartCakeCount();
+  el.innerHTML = r <= 0
+    ? `<div class="notice-box notice-amber" style="margin-top:8px">⛔ ขออภัย วันที่ ${formatThaiDate(d)} คิวอบเต็มแล้ว กรุณาเลือกวันอื่นครับ</div>`
+    : want > r
+      ? `<div class="notice-box notice-amber" style="margin-top:8px">⚠️ วันที่ ${formatThaiDate(d)} เหลือคิวอีก <b>${r} ก้อน</b> แต่ในตะกร้ามี ${want} ก้อน — ลดจำนวนหรือเลือกวันอื่นครับ</div>`
+      : `<div class="notice-box ${r <= 3 ? 'notice-amber' : 'notice-green'}" style="margin-top:8px">${r <= 3 ? '🔥' : '✅'} วันที่ ${formatThaiDate(d)} เหลือคิวรับได้อีก <b>${r} ก้อน</b></div>`;
+}
+// ข้อความบล็อกตอนกดสั่ง (null = สั่งได้)
+function quotaBlockMsg(d) {
+  const r = quotaRemain(d);
+  if (r == null) return null;
+  if (r <= 0) return `ขออภัย วันที่ ${formatThaiDate(d)} คิวอบเต็มแล้ว กรุณาเลือกวันอื่นครับ`;
+  if (cartCakeCount() > r) return `วันที่ ${formatThaiDate(d)} เหลือคิวอีก ${r} ก้อน กรุณาลดจำนวนหรือเลือกวันอื่นครับ`;
+  return null;
 }

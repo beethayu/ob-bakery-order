@@ -25,7 +25,8 @@ let formState = {
   deliveryZone: DELIVERY_CONFIG.zones[0].id,
   deliverySlot: DELIVERY_CONFIG.timeSlots[0].id,
   deliveryAddress: '',
-  deliveryMap: ''
+  deliveryMap: '',
+  addons: {} // id -> จำนวน (ของเสริม ADDON_ITEMS)
 };
 
 // จำ ชื่อ + เบอร์ + ชื่อเฟซ ของลูกค้าไว้ในเครื่องเขาเอง (สั่งรอบหน้าไม่ต้องพิมพ์ใหม่)

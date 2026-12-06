@@ -34,7 +34,7 @@ function updateFloatingBar() {
 function render() {
   const el = document.getElementById('mainContainer');
   if (currentTab === 'shop') el.innerHTML = viewShop();
-  else if (currentTab === 'checkout') el.innerHTML = viewCheckout();
+  else if (currentTab === 'checkout') { el.innerHTML = viewCheckout(); if (typeof paintQuota === 'function') paintQuota(formState.pickupDate); }
   else if (currentTab === 'done') el.innerHTML = viewDone();
   else if (currentTab === 'status') el.innerHTML = viewStatus();
   updateFloatingBar();

@@ -443,3 +443,18 @@
   .seg-tabs { display: flex; gap: 6px; margin: 0 0 8px; }
   .seg-tabs .sub-tab { flex: 1 1 0; min-width: 0; font: 700 14px inherit; font-family: inherit; padding: 10px 6px; border-radius: 10px; border: 1px solid var(--border); background: #fff; color: var(--muted); cursor: pointer; line-height: 1.25; }
   .seg-tabs .sub-tab.active { background: var(--primary-dark); color: #fff; border-color: var(--primary-dark); }
+
+  /* QR พร้อมเพย์ในกล่องมัดจำ */
+  .pp-box { text-align: center; background: #fff; border: 1px solid #FED7AA; border-radius: 12px; padding: 12px; margin: 10px 0; }
+  .pp-title { font-size: 16px; color: #7C2D12; margin-bottom: 8px; }
+  .pp-qr { width: 220px; max-width: 80%; height: auto; image-rendering: pixelated; display: block; margin: 0 auto; }
+  .pp-name { font-size: 14.5px; color: var(--muted); margin: 6px 0 8px; }
+  .pp-save { width: auto; min-height: 44px; display: inline-flex; align-items: center; }
+  .pp-hint { font-size: 13.5px; color: var(--muted); margin-top: 8px; }
+  /* คู่มือดูแลเค้ก */
+  .care-box { text-align: left; background: #F0F9FF; border: 1px solid #BAE6FD; border-radius: 14px; padding: 14px 16px; margin-top: 14px; font-size: 15.5px; color: #0C4A6E; }
+  .care-title { font-weight: 800; font-size: 17px; margin-bottom: 6px; }
+  .care-box ol { margin: 0; padding-left: 22px; } .care-box li { margin: 4px 0; }
+  /* ของเสริม */
+  .addon-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px dashed var(--border); }
+  .addon-row:last-child { border-bottom: 0; }

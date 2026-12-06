@@ -1,6 +1,7 @@
 // หน้าเลือกเมนูเค้กและขนาด
 function viewShop() {
   return `
+    ${IS_LINE ? `<div class="notice-box notice-blue" style="text-align:left;margin-bottom:12px">📱 คุณเปิดอยู่ในแอป LINE — แนะนำเปิดด้วย Safari/Chrome ก่อนสั่ง เพื่อให้ปุ่มเปิดแชท Facebook หลังสั่งเด้งเข้า Messenger ได้ถูกต้อง<button type="button" class="btn btn-outline" style="width:100%;margin-top:8px" onclick="openInExternalBrowser()">🌐 เปิดในเบราว์เซอร์ (Safari/Chrome)</button></div>` : ""}
     <div class="hero">
       <h1>🎂 เมนูเค้กโฮมเมด — ${SHOP_INFO.name}</h1>
       <p>อบสดใหม่ทุกก้อน ใช้วัตถุดิบคุณภาพ กดเลือกเค้กที่ชอบแล้วจองคิวล่วงหน้าได้เลยครับ (ไม่ต้องสมัครสมาชิก)</p>

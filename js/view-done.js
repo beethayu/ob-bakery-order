@@ -26,6 +26,20 @@ function copyOrderSummary() {
   });
 }
 
+// ตรวจว่าเปิดอยู่ในเบราว์เซอร์ในแอป (LINE / Facebook / Messenger / Instagram) — ลิงก์ m.me ในนี้มักเปิดเป็นเว็บซ้อนเว็บ ไม่เด้งเข้าแอป Messenger
+const IN_APP_UA = navigator.userAgent || '';
+const IS_LINE = /\bLine\//i.test(IN_APP_UA);
+const IS_IOS = /iPhone|iPad|iPod/i.test(IN_APP_UA);
+const IS_ANDROID = /Android/i.test(IN_APP_UA);
+const IS_IN_APP = IS_LINE || /FBAN|FBAV|FB_IAB|Instagram/i.test(IN_APP_UA);
+
+// LINE: เติม ?openExternalBrowser=1 แล้วโหลดหน้าใหม่ → LINE จะเปิดหน้านี้ใน Safari/Chrome แทน
+function openInExternalBrowser() {
+  const u = new URL(window.location.href);
+  u.searchParams.set('openExternalBrowser', '1');
+  window.location.href = u.toString();
+}
+
 function openFbChatWithCopy() {
   if (lastOrder) {
     // ก๊อปปี้แบบ sync ก่อนเปิดแชท (บางเบราว์เซอร์ในแอปบล็อกการก๊อปปี้หลังเปิดหน้าใหม่)
@@ -33,10 +47,19 @@ function openFbChatWithCopy() {
     if (!ok) copyText(buildOrderSummaryText(lastOrder));
     showToast('ก๊อปปี้รหัสออเดอร์แล้ว กำลังเปิดแชท Facebook...');
   }
-  // เปิดแชทในหน้าต่างใหม่ ถ้าเบราว์เซอร์ในแอป Facebook/LINE บล็อกป๊อปอัป ให้เปิดในหน้าเดิมแทน
-  // (หน้าสรุปออเดอร์จะกลับมาได้ เพราะจำรหัสไว้ใน sessionStorage — ดู app.js)
-  const w = window.open(SHOP_INFO.fbMessengerUrl, '_blank');
-  if (!w) window.location.href = SHOP_INFO.fbMessengerUrl;
+  // หน้าสรุปออเดอร์จะกลับมาได้ เพราะจำรหัสไว้ใน sessionStorage — ดู app.js
+  const url = SHOP_INFO.fbMessengerUrl;
+  if (IS_IN_APP && (IS_IOS || IS_ANDROID)) {
+    // ในแอป LINE/FB: ลองเรียกแอป Messenger ตรง ๆ ก่อน ถ้าไม่เด้งออกภายใน 1.5 วิ ค่อยเปิดลิงก์เว็บ m.me
+    const deep = IS_IOS
+      ? `fb-messenger://user-thread/${SHOP_INFO.fbPageId}`
+      : `intent://user/${SHOP_INFO.fbPageId}/#Intent;scheme=fb-messenger;package=com.facebook.orca;S.browser_fallback_url=${encodeURIComponent(url)};end`;
+    window.location.href = deep;
+    setTimeout(() => { if (document.visibilityState === 'visible') window.location.href = url; }, 1500);
+    return;
+  }
+  // เบราว์เซอร์ปกติ: เปิดในหน้าเดิม (เดิม window.open ทำให้ได้เว็บซ้อนเว็บในบางแอป)
+  window.location.href = url;
 }
 
 function viewDone() {
@@ -58,6 +81,7 @@ function viewDone() {
         </div>
       </div>
 
+      ${IS_LINE ? `<div class="notice-box notice-blue" style="text-align:left;margin-top:12px">📱 ถ้าปุ่มเปิดแชท Facebook ไม่เด้งเข้าแอป Messenger ให้กดก๊อปปี้รหัสแล้วเปิด Messenger เองได้เลยครับ</div>` : ''}
       ${isNew ? `
         <div class="notice-box notice-blue" style="text-align:left">
           <b>📌 ขั้นตอนสำหรับลูกค้าใหม่ (ง่ายๆ 2 ขั้นตอน):</b><br>

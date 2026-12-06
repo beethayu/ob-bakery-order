@@ -19,6 +19,7 @@
 - เตรียมรับ Security Rules: ส่งออเดอร์ซ้ำ (createdAtMs ตรงกัน) = ถือว่าสำเร็จ ไม่เขียนซ้ำ (Rules ห้ามลูกค้า update)
 - ยกเลิกค้นสถานะด้วยเบอร์โทร (ต้องเปิด list ให้ทุกคน ข้อมูลลูกค้าหลุด) → ค้นด้วยรหัสออเดอร์อย่างเดียว
 - กฎ iOS 26: meta status-bar-style=default, html/body สีน้ำตาลเท่า theme-color (พื้นครีมอยู่ที่ #appWrap)
+- แก้ปุ่มเปิดแชท Facebook ในแอป LINE/FB (deep link fb-messenger:// + สำรอง m.me · banner ใน LINE ให้เปิดด้วย Safari — ยังไม่ได้ทดสอบจริง)
 - ไฟล์ Rules อยู่ที่ repo หลังบ้าน (private) firestore.rules
 
 รอผู้ใช้: วาง Rules ใน Firebase Console แล้วทดสอบสั่งออเดอร์จริงจากมือถือ

@@ -3,7 +3,8 @@ const SHOP_INFO = {
   name: 'OB Homemade Bakery',
   phone: '081-378-6050',
   fbPageUrl: 'https://www.facebook.com/profile.php?id=61552629425846',
-  fbMessengerUrl: 'https://m.me/61552629425846'
+  fbMessengerUrl: 'https://m.me/61552629425846',
+  fbPageId: '61552629425846'
 };
 
 const GALLERY_PHOTOS = [

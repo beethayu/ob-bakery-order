@@ -129,7 +129,12 @@ function viewCheckout() {
         <label class="field-lbl" style="margin-top:14px">ที่อยู่ / จุดสังเกต *</label>
         <textarea id="fAddr" rows="2" maxlength="300" placeholder="เช่น บ้านเลขที่ หมู่บ้าน ซอย หรือจุดสังเกตใกล้เคียง" oninput="formState.deliveryAddress=this.value">${esc(formState.deliveryAddress)}</textarea>
         <label class="field-lbl" style="margin-top:10px">ลิงก์ปักหมุด Google Maps (ถ้ามี)</label>
-        <input type="url" id="fMap" maxlength="300" value="${esc(formState.deliveryMap)}" placeholder="วางลิงก์จาก Google Maps เพื่อความแม่นยำ" oninput="formState.deliveryMap=this.value">
+        <input type="url" id="fMap" maxlength="300" style="min-height:44px" value="${esc(formState.deliveryMap)}" placeholder="วางลิงก์จาก Google Maps เพื่อความแม่นยำ" oninput="formState.deliveryMap=this.value">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+          <button type="button" class="btn btn-outline btn-sm" style="width:auto;min-height:44px" onclick="useMyLocation()">📍 ใช้พิกัดตำแหน่งตอนนี้</button>
+          <a class="btn btn-outline btn-sm" style="width:auto;min-height:44px;display:inline-flex;align-items:center" href="https://maps.google.com" target="_blank" rel="noopener">🗺️ เปิด Google Maps</a>
+        </div>
+        ${/^https?:\/\//i.test(formState.deliveryMap) ? `<div class="field-hint"><a href="${esc(formState.deliveryMap)}" target="_blank" rel="noopener">🔎 เปิดดูหมุด</a> เช็กว่าตรงบ้านไหม</div>` : ""}
       ` : ''}
 
       <label class="field-lbl" style="margin-top:16px">4. เลือกประเภทลูกค้า *</label>
@@ -140,7 +145,7 @@ function viewCheckout() {
         </div>
         <div class="cust-card ${formState.customerType==='new'?'active':''}" role="button" tabindex="0" onclick="setCustType('new')">
           <h4>🆕 ลูกค้าใหม่ (มัดจำ ${SHOP_INFO.payment.depositPercent}%)</h4>
-          <p>โอนมัดจำ <b>${fmt(calcDeposit(total))} บาท</b> (คงเหลือ ${fmt(total - calcDeposit(total))} บ. จ่ายวันรับเค้ก) แล้วส่งรหัสออเดอร์พร้อมสลิปในแชทเพจ · เลขบัญชีจะขึ้นหลังกดสั่ง</p>
+          <p>โอนมัดจำ <b>${fmt(calcDeposit(total))} บาท</b> (${remainLabel(total, isDeliv ? dv.fee : 0)}) แล้วส่งรหัสออเดอร์พร้อมสลิปในแชทเพจ · เลขบัญชีจะขึ้นหลังกดสั่ง</p>
         </div>
       </div>
 
@@ -266,4 +271,16 @@ function buildDeliveryInfo(subtotal, address, mapLink) {
     address,
     mapLink
   };
+}
+
+// ดึงพิกัดมือถือ → ลิงก์ Google Maps ใส่ช่องปักหมุด (ไม่อนุญาต/ไม่สำเร็จ = แจ้งสั้น ๆ ให้พิมพ์เองได้)
+function useMyLocation() {
+  const fail = () => alert('ดึงตำแหน่งไม่สำเร็จ หรือยังไม่อนุญาต GPS ครับ พิมพ์ที่อยู่ หรือวางลิงก์ Google Maps เองได้เลย');
+  if (!navigator.geolocation) return fail();
+  showToast('กำลังหาตำแหน่ง...');
+  navigator.geolocation.getCurrentPosition(pos => {
+    formState.deliveryMap = `https://www.google.com/maps?q=${pos.coords.latitude.toFixed(6)},${pos.coords.longitude.toFixed(6)}`;
+    const a = document.getElementById('fAddr'); if (a) formState.deliveryAddress = a.value;
+    render();
+  }, fail, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
 }

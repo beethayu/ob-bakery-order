@@ -18,21 +18,21 @@ function buildOrderSummaryText(o) {
     `ยอดรวมค่าเค้ก: ${fmt(o.total)} บาท`,
     o.delivery && o.delivery.method === 'delivery' ? `ค่าจัดส่ง: ${o.delivery.fee ? fmt(o.delivery.fee) + ' บาท (ชำระวันส่งของ)' : 'ส่งฟรี'}` : '',
     o.customerType === 'new'
-      ? `ยอดมัดจำ (${SHOP_INFO.payment.depositPercent}%): ${fmt(deposit)} บาท (คงเหลือวันรับเค้ก ${fmt(remain)} บาท)\n(ลูกค้าใหม่ — แจ้งรหัสออเดอร์และส่งสลิปโอนมัดจำครับ)`
+      ? `ยอดมัดจำ (${SHOP_INFO.payment.depositPercent}%): ${fmt(deposit)} บาท (${remainLabel(o.total, o.delivery && o.delivery.fee)})\n(ลูกค้าใหม่ — แจ้งรหัสออเดอร์และส่งสลิปโอนมัดจำครับ)`
       : `(ลูกค้าเก่า — ชำระเงินวันรับเค้ก)`
   ].filter(Boolean);
   return lines.join('\n');
 }
 
 // กล่องยอดมัดจำ + เลขบัญชี (ใช้หน้าสรุปรหัส และหน้าเช็กสถานะที่ยังรอโอนมัดจำ)
-function renderBankBox(total) {
+function renderBankBox(total, fee) {
   const p = SHOP_INFO.payment;
   const deposit = calcDeposit(total);
   const remain = Math.max(0, (Number(total) || 0) - deposit);
   return `
     <div class="bank-box">
       <div class="bank-head">💳 ยอดมัดจำที่ต้องโอน (${p.depositPercent}%): <span class="bank-amt">${fmt(deposit)} บาท</span></div>
-      <div class="bank-remain">(คงเหลือชำระวันรับเค้ก: <b>${fmt(remain)} บาท</b>)</div>
+      <div class="bank-remain">(${remainLabel(total, fee)})</div>
       <div class="bank-acc">
         <div>🏦 <b>${esc(p.bankName)}</b></div>
         <div class="bank-row">
@@ -113,7 +113,7 @@ function viewDone() {
       <div class="notice-box" style="text-align:left;margin-top:12px;background:#FFF7E6;border:1px solid #FDE68A">📸 <b>แนะนำแคปหน้าจอนี้เก็บไว้</b> เผื่อเปลี่ยนเครื่องแล้วมาเช็กสถานะ (ใช้รหัสออเดอร์ด้านบนค้นหาได้เลย)</div>
       ${IS_LINE ? `<div class="notice-box notice-blue" style="text-align:left;margin-top:12px">📱 ถ้าปุ่มเปิดแชท Facebook ไม่เด้งเข้าแอป Messenger ให้กดก๊อปปี้รหัสแล้วเปิด Messenger เองได้เลยครับ</div>` : ''}
       ${isNew ? `
-        ${renderBankBox(o.total)}
+        ${renderBankBox(o.total, o.delivery && o.delivery.fee)}
         <div class="notice-box notice-blue" style="text-align:left">
           <b>📌 ขั้นตอนยืนยันคิว (ง่ายๆ 2 ขั้นตอน):</b><br>
           1. โอนมัดจำ <b>${fmt(calcDeposit(o.total))} บาท</b> ตามเลขบัญชีด้านบน<br>

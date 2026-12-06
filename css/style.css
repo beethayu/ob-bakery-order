@@ -256,7 +256,7 @@
     color: var(--primary-dark);
     margin-bottom: 6px;
   }
-  input[type="text"], input[type="tel"], input[type="date"], select, textarea {
+  input[type="text"], input[type="tel"], input[type="date"], input[type="url"], select, textarea {
     width: 100%;
     padding: 12px 14px;
     font-family: inherit;

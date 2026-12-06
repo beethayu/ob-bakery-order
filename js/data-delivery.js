@@ -6,8 +6,7 @@ const DELIVERY_CONFIG = {
   ],
   zones: [
     { id: 'thungkhok', name: 'โซนทุ่งคอก / ใกล้เคียง', desc: 'ระยะไม่เกิน 5 กม.', fee: 35, freeThreshold: 600 },
-    { id: 'songphinong', name: 'โซนตัว อ.สองพี่น้อง / นอกเขต', desc: 'ระยะ 5 – 15 กม.', fee: 70, freeThreshold: 1200 },
-    { id: 'meetup', name: 'นัดรับจุดกลาง', desc: 'หน้าตลาด / ปั๊มน้ำมันตามทางผ่าน', fee: 30, freeThreshold: 600 }
+    { id: 'songphinong', name: 'โซนตัว อ.สองพี่น้อง / นอกเขต', desc: 'ระยะ 5 – 15 กม.', fee: 70, freeThreshold: 1200 }
   ]
 };
 

@@ -92,6 +92,13 @@ function calcDeposit(total) {
   return Math.ceil((Number(total) || 0) * (pct / 100));
 }
 
+// ข้อความ "คงเหลือ" หลังหักมัดจำ (ถ้ามีค่าส่งบอกรวมให้ชัด)
+function remainLabel(total, fee) {
+  const rest = Math.max(0, (Number(total) || 0) - calcDeposit(total));
+  fee = Number(fee) || 0;
+  return fee > 0 ? `คงเหลือ ${fmt(rest)} บ. + ค่าส่ง ${fmt(fee)} บ. รวม ${fmt(rest + fee)} บ. จ่ายวันรับเค้ก` : `คงเหลือ ${fmt(rest)} บ. จ่ายวันรับเค้ก`;
+}
+
 // ก๊อปปี้เฉพาะตัวเลขบัญชี ไปวางในแอปธนาคาร
 function copyBankAccount() {
   const acc = (SHOP_INFO.payment && SHOP_INFO.payment.accountNo) || '';

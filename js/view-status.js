@@ -74,7 +74,7 @@ function renderStatusCards(list) {
         ยอดรวมทั้งหมด: ${fmt(o.total)} บาท
       </div>
       ${needDeposit ? `
-        ${renderBankBox(o.total)}
+        ${renderBankBox(o.total, o.delivery && o.delivery.fee)}
         <div style="font-size:14px;color:var(--muted);margin-bottom:8px">
           📌 กดปุ่มด้านล่างเพื่อ <b>ก๊อปปี้รหัสออเดอร์อัตโนมัติ</b> จากนั้นเข้าแชทแล้วกด <b>วาง (Paste)</b> ส่งพร้อมรูปสลิปได้เลยครับ
         </div>

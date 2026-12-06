@@ -20,7 +20,12 @@ let formState = {
   name: '',
   phone: '',
   fbName: '',
-  customerType: 'new' // 'regular' | 'new'
+  customerType: 'new', // 'regular' | 'new'
+  deliveryMethod: 'pickup', // 'pickup' | 'delivery'
+  deliveryZone: DELIVERY_CONFIG.zones[0].id,
+  deliverySlot: DELIVERY_CONFIG.timeSlots[0].id,
+  deliveryAddress: '',
+  deliveryMap: ''
 };
 
 // จำ ชื่อ + เบอร์ + ชื่อเฟซ ของลูกค้าไว้ในเครื่องเขาเอง (สั่งรอบหน้าไม่ต้องพิมพ์ใหม่)

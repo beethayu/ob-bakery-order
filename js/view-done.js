@@ -7,13 +7,16 @@ function buildOrderSummaryText(o) {
     `รหัสออเดอร์: ${o.code}`,
     `ผู้สั่ง: ${o.name} (โทร. ${o.phone})`,
     o.fbName ? `Facebook: ${o.fbName}` : '',
-    `วันรับเค้ก: ${formatThaiDate(o.pickupDate)} เวลา ${o.pickupTime} น.`,
+    o.delivery && o.delivery.method === 'delivery'
+      ? ['จัดส่ง: ' + formatThaiDate(o.pickupDate) + ' ' + o.delivery.slotLabel + ' · ' + o.delivery.zoneName, 'ที่อยู่: ' + o.delivery.address, o.delivery.mapLink ? 'แผนที่: ' + o.delivery.mapLink : ''].filter(Boolean).join('\n')
+      :`วันรับเค้ก: ${formatThaiDate(o.pickupDate)} เวลา ${o.pickupTime} น.`,
     `ป้ายหน้าเค้ก: ${o.topper}`,
     o.note ? `หมายเหตุ: ${o.note}` : '',
     `--------------------`,
     ...o.items.map(it => `• ${it.name} (${it.sizeLabel}) x${it.qty} = ${fmt(it.price * it.qty)} บ.`),
     `--------------------`,
-    `ยอดรวมทั้งหมด: ${fmt(o.total)} บาท`,
+    `ยอดรวมค่าเค้ก: ${fmt(o.total)} บาท`,
+    o.delivery && o.delivery.method === 'delivery' ? `ค่าจัดส่ง: ${o.delivery.fee ? fmt(o.delivery.fee) + ' บาท (ชำระวันส่งของ)' : 'ส่งฟรี'}` : '',
     o.customerType === 'new'
       ? `ยอดมัดจำ (${SHOP_INFO.payment.depositPercent}%): ${fmt(deposit)} บาท (คงเหลือวันรับเค้ก ${fmt(remain)} บาท)\n(ลูกค้าใหม่ — แจ้งรหัสออเดอร์และส่งสลิปโอนมัดจำครับ)`
       : `(ลูกค้าเก่า — ชำระเงินวันรับเค้ก)`
@@ -141,12 +144,15 @@ function viewDone() {
       <div style="text-align:left;background:var(--surface-warm);padding:16px;border-radius:14px;margin-top:18px;font-size:15.5px">
         <b>สรุปรายการสั่งซื้อ:</b><br>
         • ผู้สั่ง: ${esc(o.name)} (โทร. ${esc(o.phone)}${o.fbName ? ` | FB: ${esc(o.fbName)}` : ''})<br>
-        • วันรับเค้ก: <b>${formatThaiDate(o.pickupDate)} เวลา ${o.pickupTime} น.</b><br>
+        ${o.delivery && o.delivery.method === 'delivery'
+          ? `• จัดส่ง: <b>${formatThaiDate(o.pickupDate)} ${esc(o.delivery.slotLabel)}</b> · ${esc(o.delivery.zoneName)}<br>• ที่อยู่: ${esc(o.delivery.address)}<br>`
+          : `• วันรับเค้ก: <b>${formatThaiDate(o.pickupDate)} เวลา ${o.pickupTime} น.</b><br>`}
         • ป้ายหน้าเค้ก: ${esc(o.topper)}<br>
         ${o.note ? `• หมายเหตุ: ${esc(o.note)}<br>` : ''}
         <hr style="border:none;border-top:1px solid var(--border);margin:10px 0">
         ${o.items.map(it => `• ${esc(it.name)} (${esc(it.sizeLabel)}) × ${it.qty} = <b>${fmt(it.price * it.qty)} บ.</b>`).join('<br>')}
         <div style="margin-top:10px;font-size:18px;font-weight:800;color:var(--primary-dark)">ยอดรวมทั้งหมด: ${fmt(o.total)} บาท</div>
+        ${o.delivery && o.delivery.method === 'delivery' ? `<div style="margin-top:4px">ค่าจัดส่ง: <b>${o.delivery.fee ? fmt(o.delivery.fee) + ' บาท' : 'ส่งฟรี'}</b> (ชำระวันส่งของ)</div>` : ''}
       </div>
 
       <div style="margin-top:18px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">

@@ -2,6 +2,8 @@
 function viewCheckout() {
   const total = cart.reduce((s, c) => s + c.price * c.qty, 0);
   const minDate = getMinDateStr();
+  const dv = calcDeliveryFee(formState.deliveryMethod, formState.deliveryZone, total);
+  const isDeliv = formState.deliveryMethod === 'delivery';
 
   return `
     <div style="margin-bottom:14px">
@@ -27,9 +29,13 @@ function viewCheckout() {
         </div>
       `).join('')}
       <div style="display:flex;justify-content:space-between;align-items:center;padding-top:14px;font-size:21px;font-weight:800;color:var(--primary-dark)">
-        <span>ยอดรวมทั้งหมด</span>
+        <span>ยอดรวมค่าเค้ก</span>
         <span>${fmt(total)} บาท</span>
       </div>
+      ${isDeliv ? `<div style="display:flex;justify-content:space-between;padding-top:6px;font-size:17px;color:var(--muted)">
+        <span>ค่าจัดส่ง (ชำระวันส่งของ)</span>
+        <span>${dv.fee ? fmt(dv.fee) + ' บาท' : 'ส่งฟรี'}</span>
+      </div>` : ''}
     </div>
 
     <div class="card">
@@ -40,10 +46,10 @@ function viewCheckout() {
 
       <div class="form-row">
         <div>
-          <label class="field-lbl">วันที่ต้องการรับเค้ก *</label>
+          <label class="field-lbl">${isDeliv ? 'วันที่ต้องการให้ส่งเค้ก *' : 'วันที่ต้องการรับเค้ก *'}</label>
           <input type="date" id="fDate" min="${minDate}" value="${formState.pickupDate < minDate ? minDate : formState.pickupDate}" onchange="formState.pickupDate=this.value">
         </div>
-        <div>
+        <div ${isDeliv ? 'hidden' : ''}>
           <label class="field-lbl">เวลารับเค้กโดยประมาณ *</label>
           <select id="fTime" onchange="formState.pickupTime=this.value">
             ${['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00'].map(t =>
@@ -89,7 +95,44 @@ function viewCheckout() {
         </div>
       </div>
 
-      <label class="field-lbl" style="margin-top:16px">3. เลือกประเภทลูกค้า *</label>
+      <label class="field-lbl" style="margin-top:16px">3. วิธีรับเค้ก *</label>
+      <div class="cust-type-grid">
+        <div class="cust-card ${!isDeliv?'active':''}" role="button" tabindex="0" onclick="setDeliveryMethod('pickup')">
+          <h4>🏠 รับเองที่ร้าน</h4>
+          <p>ฟรี (ทุ่งคอก)</p>
+        </div>
+        <div class="cust-card ${isDeliv?'active':''}" role="button" tabindex="0" onclick="setDeliveryMethod('delivery')">
+          <h4>🚗 ให้ร้านจัดส่ง</h4>
+          <p>รถยนต์แอร์ ส่งเป็นรอบ</p>
+        </div>
+      </div>
+      ${isDeliv ? `
+        <label class="field-lbl" style="margin-top:14px">เลือกโซนจัดส่ง *</label>
+        <div class="cust-type-grid">
+          ${DELIVERY_CONFIG.zones.map(z => `
+            <div class="cust-card ${formState.deliveryZone===z.id?'active':''}" role="button" tabindex="0" onclick="setDeliveryZone('${z.id}')">
+              <h4>${esc(z.name)} · ${z.fee} บ.</h4>
+              <p>${esc(z.desc)}${z.freeThreshold ? ` · ครบ ${fmt(z.freeThreshold)} บ. ส่งฟรี` : ''}</p>
+            </div>`).join('')}
+        </div>
+        ${dv.isFree
+          ? `<div class="notice-box notice-green" style="margin-top:10px">🎉 ยอดสั่งครบ ได้ส่งฟรีในโซนนี้</div>`
+          : (dv.remainingForFree > 0 ? `<div class="notice-box notice-amber" style="margin-top:10px">สั่งเพิ่มอีก <b>${fmt(dv.remainingForFree)} บาท</b> รับสิทธิ์ส่งฟรี</div>` : '')}
+        <label class="field-lbl" style="margin-top:14px">เลือกรอบเวลาจัดส่ง *</label>
+        <div class="cust-type-grid">
+          ${DELIVERY_CONFIG.timeSlots.map(s => `
+            <div class="cust-card ${formState.deliverySlot===s.id?'active':''}" role="button" tabindex="0" onclick="setDeliverySlot('${s.id}')">
+              <h4>${esc(s.label)}</h4>
+              <p>${esc(s.time)}</p>
+            </div>`).join('')}
+        </div>
+        <label class="field-lbl" style="margin-top:14px">ที่อยู่ / จุดสังเกต *</label>
+        <textarea id="fAddr" rows="2" maxlength="300" placeholder="เช่น บ้านเลขที่ หมู่บ้าน ซอย หรือจุดสังเกตใกล้เคียง" oninput="formState.deliveryAddress=this.value">${esc(formState.deliveryAddress)}</textarea>
+        <label class="field-lbl" style="margin-top:10px">ลิงก์ปักหมุด Google Maps (ถ้ามี)</label>
+        <input type="url" id="fMap" maxlength="300" value="${esc(formState.deliveryMap)}" placeholder="วางลิงก์จาก Google Maps เพื่อความแม่นยำ" oninput="formState.deliveryMap=this.value">
+      ` : ''}
+
+      <label class="field-lbl" style="margin-top:16px">4. เลือกประเภทลูกค้า *</label>
       <div class="cust-type-grid">
         <div class="cust-card ${formState.customerType==='regular'?'active':''}" role="button" tabindex="0" onclick="setCustType('regular')">
           <h4>⭐ ลูกค้าเก่า (เคยสั่งแล้ว)</h4>
@@ -102,7 +145,7 @@ function viewCheckout() {
       </div>
 
       <button type="button" class="btn btn-green" style="width:100%;padding:16px;font-size:20px" ${isSubmitting ? 'disabled' : ''} onclick="submitOrder()">
-        ${isSubmitting ? '⏳ กำลังส่งออเดอร์เข้าระบบร้าน...' : `✅ ยืนยันการสั่งจองเค้ก (${fmt(total)} บาท)`}
+        ${isSubmitting ? '⏳ กำลังส่งออเดอร์เข้าระบบร้าน...' : `✅ ยืนยันการสั่งจองเค้ก (${fmt(total + dv.fee)} บาท${dv.fee ? ' รวมค่าส่ง' : ''})`}
       </button>
     </div>
   `;
@@ -114,6 +157,10 @@ function changeCartQty(idx, delta) {
   if (cart.length === 0 && currentTab === 'checkout') currentTab = 'shop';
   render();
 }
+
+function setDeliveryMethod(m) { formState.deliveryMethod = m; render(); }
+function setDeliveryZone(z) { formState.deliveryZone = z; render(); }
+function setDeliverySlot(s) { formState.deliverySlot = s; render(); }
 
 function setCustType(t) {
   formState.customerType = t;
@@ -134,6 +181,11 @@ async function submitOrder() {
   if (!dateVal || dateVal < minDate) {
     return alert(`กรุณาเลือกวันรับเค้กล่วงหน้าอย่างน้อย 2 วัน (ตั้งแต่ ${formatThaiDate(minDate)} เป็นต้นไป) ครับ`);
   }
+  const isDeliv = formState.deliveryMethod === 'delivery';
+  const addrVal = (document.getElementById('fAddr') ? document.getElementById('fAddr').value : formState.deliveryAddress).trim();
+  const mapVal = (document.getElementById('fMap') ? document.getElementById('fMap').value : formState.deliveryMap).trim();
+  if (isDeliv && !addrVal) return alert('กรุณากรอกที่อยู่หรือจุดสังเกตสำหรับจัดส่งครับ');
+  if (isDeliv && mapVal && !/^https?:\/\//i.test(mapVal)) return alert('ลิงก์ปักหมุดต้องขึ้นต้นด้วย http:// หรือ https:// ครับ (หรือเว้นว่างไว้)');
   if (!nameVal) return alert('กรุณากรอกชื่อผู้สั่งครับ');
   if (!phoneVal) return alert('กรุณากรอกเบอร์โทรศัพท์ครับ');
   if (!isValidThaiPhone(phoneVal)) return alert('เบอร์โทรศัพท์ไม่ถูกต้อง กรุณากรอกเป็นตัวเลข 9-10 หลัก เช่น 081-234-5678 ครับ');
@@ -156,7 +208,7 @@ async function submitOrder() {
     createdAtMs: nowMs,
     updatedAtMs: nowMs,
     pickupDate: dateVal,
-    pickupTime: timeVal,
+    pickupTime: isDeliv ? (DELIVERY_CONFIG.timeSlots.find(s => s.id === formState.deliverySlot) || DELIVERY_CONFIG.timeSlots[0]).start : timeVal,
     topper: topperVal,
     note: noteVal,
     name: nameVal,
@@ -167,7 +219,8 @@ async function submitOrder() {
     status: formState.customerType === 'regular' ? 'รอยืนยันคิว' : 'รอโอนมัดจำ',
     importedToKitchen: false,
     items: cart.map(c => ({ menuId: c.menuId, name: c.name, sizeLabel: c.sizeLabel, size: c.size, price: c.price, qty: c.qty })),
-    total
+    total,
+    delivery: buildDeliveryInfo(total, addrVal, mapVal)
   };
 
   let res = await saveOrderToCloud(ord);
@@ -196,4 +249,21 @@ async function submitOrder() {
   listenOrderLive(code);
   render();
   window.scrollTo(0, 0);
+}
+
+// ข้อมูลจัดส่งที่เก็บในออเดอร์ (total = ค่าเค้กอย่างเดียว · ค่าส่งอยู่ใน delivery.fee เก็บวันส่งของ)
+function buildDeliveryInfo(subtotal, address, mapLink) {
+  if (formState.deliveryMethod !== 'delivery') return { method: 'pickup', fee: 0 };
+  const calc = calcDeliveryFee('delivery', formState.deliveryZone, subtotal);
+  const slot = DELIVERY_CONFIG.timeSlots.find(s => s.id === formState.deliverySlot) || DELIVERY_CONFIG.timeSlots[0];
+  return {
+    method: 'delivery',
+    fee: calc.fee,
+    zoneId: calc.zone.id,
+    zoneName: calc.zone.name,
+    slotId: slot.id,
+    slotLabel: `${slot.label} (${slot.time})`,
+    address,
+    mapLink
+  };
 }

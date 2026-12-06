@@ -4,6 +4,7 @@
 ใช้กฎสกิล beethayu-mobile-app (ตอบไทย, ประหยัดโควตา, push เอง, เช็ก deploy ก่อนบอกเสร็จ)
 
 ## ภาพรวม
+- เครื่องนี้: gh อยู่ที่ C:SERSSERTOOLSGHBIN (��������������������� BEETHAYU ������������ 6 ���.���. 69) · ��������������� NODE/PYTHON � ������������������������������������������������������������������������������������ POWERSHELL (HTTPLISTENER) ��������� LOCALHOST
 - ร้าน OB Homemade Bakery · โทร 081-378-6050 · แชตเพจ m.me/61552629425846
 - repo สาธารณะ beethayu/ob-bakery-order → Vercel deploy อัตโนมัติเมื่อ push main
 - หลังบ้านอยู่ repo **Private** beethayu/ob-bakery-dashboard — ห้ามเอาสูตร/ต้นทุนมาไว้ repo นี้เด็ดขาด

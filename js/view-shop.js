@@ -48,7 +48,9 @@ function viewShop() {
                   </button>
                 `).join('')}
               </div>
-              <button type="button" class="btn btn-primary" onclick="addToCart('${item.id}')">+ ใส่ตะกร้า (${fmt(item.options[curIdx].price)} บ.)</button>
+              ${item.paused
+                ? `<button type="button" class="btn btn-primary" disabled style="opacity:.55">เร็วๆ นี้ · ยังไม่รับออเดอร์</button>`
+                : `<button type="button" class="btn btn-primary" onclick="addToCart('${item.id}')">+ ใส่ตะกร้า (${fmt(item.options[curIdx].price)} บ.)</button>`}
             </div>
           </div>
         `;
@@ -64,6 +66,7 @@ function selectMenuOpt(menuId, idx) {
 
 function addToCart(menuId) {
   const item = MENU_ITEMS.find(m => m.id === menuId);
+  if (!item || item.paused) return;
   const optIdx = selectedOption[menuId] || 0;
   const opt = item.options[optIdx];
   const key = `${menuId}__${opt.label}`;

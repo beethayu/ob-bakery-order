@@ -105,6 +105,7 @@ const MENU_ITEMS = [
   {
     id: 'vanilla_cake',
     name: 'เค้กวานิลลา',
+    paused: true, // ยังไม่รับออเดอร์ — เอาบรรทัดนี้ออกเมื่อพร้อมขาย
     badge: '',
     photo: '',
     emoji: '🍰',

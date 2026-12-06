@@ -25,7 +25,7 @@ try {
 }
 
 // แจ้งเตือนออเดอร์ใหม่เข้า LINE ร้าน: URL เว็บแอป Apps Script (gas/Code.gs) · ว่าง = ไม่ส่ง
-const NOTIFY_URL = '';
+const NOTIFY_URL = 'https://script.google.com/macros/s/AKfycbzI2UE9MvRfO4Q_7C-LjcRhONFmajcQPQkuVN_n_0bMdWibBoinGsnW59sMpT79B9FiWQ/exec';
 function notifyShopNewOrder(code) {
   if (!NOTIFY_URL) return;
   try {

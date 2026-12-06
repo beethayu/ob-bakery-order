@@ -106,3 +106,25 @@ async function refreshLocalOrdersFromCloud() {
   }
   if (changed && currentTab === 'status') render();
 }
+
+// ===== กระดานคิวของร้าน (orderBoard): เห็นแค่ ตัวอักษรแรกชื่อ / รหัสบางส่วน / วันรับ / สถานะ =====
+let statusBoard = null;        // null = ยังไม่โหลด · [] = ว่าง · 'error'
+let statusBoardLoading = false;
+async function boardKey(code) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('ob-board:' + code));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 20);
+}
+async function loadBoard() {
+  if (!firebaseReady || !db || statusBoardLoading) return;
+  statusBoardLoading = true;
+  try {
+    const mine = {};
+    for (const o of loadLocalOrders()) mine[await boardKey(o.code)] = o.code;
+    const snap = await db.collection('orderBoard').orderBy('pickupDate').limit(150).get();
+    const list = [];
+    snap.forEach(d => list.push(Object.assign({ mine: mine[d.id] || '' }, d.data())));
+    statusBoard = list;
+  } catch (e) { console.warn('board', e); statusBoard = 'error'; }
+  statusBoardLoading = false;
+  if (currentTab === 'status') render();
+}

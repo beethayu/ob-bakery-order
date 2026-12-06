@@ -4,6 +4,7 @@ function showTab(t) {
   try { sessionStorage.removeItem('ob_last_order_code'); } catch (e) {}
   if (t === 'status') {
     refreshLocalOrdersFromCloud();
+    loadBoard();
   }
   render();
   window.scrollTo(0, 0);

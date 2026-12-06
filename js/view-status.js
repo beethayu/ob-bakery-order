@@ -22,6 +22,7 @@ function viewStatus() {
         : renderStatusCards(displayList)
       }
     </div>
+    ${boardHtml()}
     ${verRowHtml()}
   `;
 }
@@ -106,4 +107,26 @@ function statusCheckUpdate() {
     else if (r.isNew) { el.innerHTML = '✨ มีเวอร์ชันใหม่ <button type="button" class="btn btn-green btn-sm" style="width:auto" onclick="reloadLatest(\'' + r.latest + '\')">โหลดเลย</button>'; }
     else el.textContent = '✅ เป็นเวอร์ชันล่าสุดแล้ว';
   });
+}
+
+// กระดานคิวทั้งร้าน (ซ่อนข้อมูลส่วนตัว) — ช่วยหาออเดอร์ของตัวเองเมื่อลืมรหัส
+function boardHtml() {
+  if (statusBoard === null) return statusBoardLoading ? '<div class="card" style="text-align:center;color:var(--muted)">กำลังโหลดคิวร้าน...</div>' : '';
+  if (statusBoard === 'error') return '';
+  const list = statusBoard.filter(b => b.status !== 'ยกเลิก' && b.status !== 'ส่งมอบแล้ว');
+  if (!list.length) return '';
+  return `
+  <div class="card">
+    <h3 style="margin:0 0 4px;color:var(--primary-dark)">📋 คิวทั้งหมดของร้าน</h3>
+    <p style="margin:0 0 10px;color:var(--muted);font-size:14.5px">ลืมรหัส? ดูจาก <b>วันรับ + ตัวอักษรแรกของชื่อ + ท้ายรหัส</b> ของคุณ (ร้านซ่อนชื่อเต็มและรายการสินค้าเพื่อความเป็นส่วนตัว)</p>
+    <div class="board">
+      ${list.map(b => `
+        <div class="board-row ${b.mine ? 'mine' : ''}">
+          <span class="board-av">${esc(b.ini)}</span>
+          <span class="board-mid"><b>${esc(formatThaiDate(b.pickupDate))}</b> ${esc(b.pickupTime)} น.<br><span class="board-code">${esc(b.codeMask)}</span></span>
+          <span class="pill" style="${getStatusBadgeStyle(b.status)}">${esc(b.status)}</span>
+          ${b.mine ? `<button type="button" class="btn btn-outline btn-sm" style="width:auto" onclick="statusSearchText='${esc(b.mine)}';searchOrdersFromCloud('${esc(b.mine)}')">ของฉัน</button>` : ''}
+        </div>`).join('')}
+    </div>
+  </div>`;
 }

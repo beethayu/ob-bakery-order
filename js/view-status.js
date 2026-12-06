@@ -118,12 +118,12 @@ function boardHtml() {
   return `
   <div class="card">
     <h3 style="margin:0 0 4px;color:var(--primary-dark)">📋 คิวทั้งหมดของร้าน</h3>
-    <p style="margin:0 0 10px;color:var(--muted);font-size:14.5px">ลืมรหัส? ดูจาก <b>วันรับ + ตัวอักษรแรกของชื่อ + ท้ายรหัส</b> ของคุณ (ร้านซ่อนชื่อเต็มและรายการสินค้าเพื่อความเป็นส่วนตัว)</p>
+    <p style="margin:0 0 10px;color:var(--muted);font-size:14.5px">ลืมรหัส? ดูจาก <b>ชื่อ + วันรับ + ท้ายรหัส</b> ของคุณ (ร้านไม่แสดงเบอร์โทร ยอดเงิน และรายการสินค้า)</p>
     <div class="board">
       ${list.map(b => `
         <div class="board-row ${b.mine ? 'mine' : ''}">
           <span class="board-av">${esc(b.ini)}</span>
-          <span class="board-mid"><b>${esc(formatThaiDate(b.pickupDate))}</b> ${esc(b.pickupTime)} น.<br><span class="board-code">${esc(b.codeMask)}</span></span>
+          <span class="board-mid"><b>${esc(b.name || b.ini)}</b><br><span class="board-code">${esc(formatThaiDate(b.pickupDate))} ${esc(b.pickupTime)} น. · ${esc(b.codeMask)}</span></span>
           <span class="pill" style="${getStatusBadgeStyle(b.status)}">${esc(b.status)}</span>
           ${b.mine ? `<button type="button" class="btn btn-outline btn-sm" style="width:auto" onclick="statusSearchText='${esc(b.mine)}';searchOrdersFromCloud('${esc(b.mine)}')">ของฉัน</button>` : ''}
         </div>`).join('')}

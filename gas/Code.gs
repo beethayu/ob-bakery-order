@@ -32,7 +32,11 @@ function doPost(e) {
   }
 }
 
-function doGet() { return out_({ ok: true, app: 'ob-bakery-notify' }); }
+// เช็กสถานะ (ไม่เปิดเผย ID): จำนวนคนรับ / ตั้งรหัสเข้าร่วมแล้วหรือยัง / ข้อความล่าสุดที่ webhook ได้รับ
+function doGet() {
+  const p = PropertiesService.getScriptProperties();
+  return out_({ ok: true, app: 'ob-bakery-notify', recipients: recipients_().length, joinCodeSet: !!p.getProperty('JOIN_CODE'), lastWebhook: p.getProperty('LAST_WEBHOOK') || '' });
+}
 
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
@@ -117,6 +121,7 @@ function pushLine_(text) {
 function handleLineEvents_(events) {
   const props = PropertiesService.getScriptProperties();
   const join = String(props.getProperty('JOIN_CODE') || '').trim();
+  props.setProperty('LAST_WEBHOOK', new Date().toISOString() + ' ' + events.map(ev => ev.type + (ev.message ? ':' + ev.message.type : '')).join(','));
   events.forEach(ev => {
     if (ev.type !== 'message' || !ev.message || ev.message.type !== 'text' || !ev.source || !ev.source.userId) return;
     const text = String(ev.message.text || '').trim();

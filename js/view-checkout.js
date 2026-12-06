@@ -141,7 +141,9 @@ async function submitOrder() {
   isSubmitting = true;
   render();
 
-  const newCode = () => `OB-${dateVal.slice(5,7)}${dateVal.slice(8,10)}-${Math.floor(1000 + Math.random() * 9000)}`;
+  const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const rand4 = () => { const a = new Uint32Array(4); (window.crypto && crypto.getRandomValues) ? crypto.getRandomValues(a) : a.forEach((_, i) => a[i] = Math.random() * 4294967296); return Array.from(a, n => CODE_CHARS[n % CODE_CHARS.length]).join(''); };
+  const newCode = () => `OB-${dateVal.slice(5,7)}${dateVal.slice(8,10)}-${rand4()}`;
   // ถ้ารอบก่อนส่งไม่สำเร็จ (เน็ตหลุด) ใช้รหัสเดิม เพื่อไม่ให้ร้านได้ออเดอร์ซ้ำ 2 ใบ
   const reuse = retryOrderMeta && retryOrderMeta.code.slice(3, 7) === `${dateVal.slice(5,7)}${dateVal.slice(8,10)}`;
   const code = reuse ? retryOrderMeta.code : newCode();

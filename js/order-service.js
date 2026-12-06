@@ -119,7 +119,9 @@ async function loadBoard() {
   statusBoardLoading = true;
   try {
     const mine = {};
-    for (const o of loadLocalOrders()) mine[await boardKey(o.code)] = o.code;
+    if (window.crypto && crypto.subtle) {
+      try { for (const o of loadLocalOrders()) mine[await boardKey(o.code)] = o.code; } catch (e) { console.warn("boardKey", e); }
+    }
     const snap = await db.collection('orderBoard').orderBy("pickupDate").limit(300).get();
     const list = [];
     snap.forEach(d => list.push(Object.assign({ mine: mine[d.id] || '' }, d.data())));

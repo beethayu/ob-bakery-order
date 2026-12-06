@@ -67,7 +67,7 @@ function viewCheckout() {
         </div>
         <div>
           <label class="field-lbl">หมายเหตุเพิ่มเติม (ถ้ามี)</label>
-          <input type="text" id="fNote" value="${esc(formState.note)}" placeholder="เช่น เขียนชื่อบนหน้าเค้ก / ขอเทียน" onchange="formState.note=this.value">
+          <input type="text" id="fNote" value="${esc(formState.note)}" placeholder="เช่น เขียนชื่อบนหน้าเค้ก / ขอเทียน" oninput="formState.note=this.value">
         </div>
       </div>
 
@@ -76,25 +76,25 @@ function viewCheckout() {
       <div class="form-row">
         <div>
           <label class="field-lbl">ชื่อ-นามสกุล หรือ ชื่อเล่น *</label>
-          <input type="text" id="fName" value="${esc(formState.name)}" placeholder="เช่น คุณสมชาย / พี่นิด" onchange="formState.name=this.value">
+          <input type="text" id="fName" value="${esc(formState.name)}" placeholder="เช่น คุณสมชาย / พี่นิด" autocomplete="name" oninput="formState.name=this.value">
         </div>
         <div>
           <label class="field-lbl">เบอร์โทรศัพท์ *</label>
-          <input type="tel" id="fPhone" value="${esc(formState.phone)}" placeholder="เช่น 081-234-5678" onchange="formState.phone=this.value">
+          <input type="tel" id="fPhone" value="${esc(formState.phone)}" placeholder="เช่น 081-234-5678" inputmode="tel" autocomplete="tel" maxlength="13" oninput="formState.phone=this.value">
         </div>
         <div>
           <label class="field-lbl">ชื่อ Facebook ของคุณ *</label>
-          <input type="text" id="fFb" value="${esc(formState.fbName)}" placeholder="เพื่อให้ร้านตรวจสอบในแชทได้ง่าย" onchange="formState.fbName=this.value">
+          <input type="text" id="fFb" value="${esc(formState.fbName)}" placeholder="เพื่อให้ร้านตรวจสอบในแชทได้ง่าย" oninput="formState.fbName=this.value">
         </div>
       </div>
 
       <label class="field-lbl" style="margin-top:16px">3. เลือกประเภทลูกค้า *</label>
       <div class="cust-type-grid">
-        <div class="cust-card ${formState.customerType==='regular'?'active':''}" onclick="setCustType('regular')">
+        <div class="cust-card ${formState.customerType==='regular'?'active':''}" role="button" tabindex="0" onclick="setCustType('regular')">
           <h4>⭐ ลูกค้าเก่า (เคยสั่งแล้ว)</h4>
           <p>ไม่ต้องทักแชท ไม่ต้องโอนมัดจำ รอร้านกดยืนยันคิว แล้วชำระเงินวันรับเค้กได้เลย</p>
         </div>
-        <div class="cust-card ${formState.customerType==='new'?'active':''}" onclick="setCustType('new')">
+        <div class="cust-card ${formState.customerType==='new'?'active':''}" role="button" tabindex="0" onclick="setCustType('new')">
           <h4>🆕 ลูกค้าใหม่</h4>
           <p>กดยืนยันเพื่อรับ <b>รหัสออเดอร์</b> แล้วส่งรหัสพร้อมสลิปมัดจำในแชท Facebook เพจร้าน</p>
         </div>
@@ -135,15 +135,18 @@ async function submitOrder() {
   }
   if (!nameVal) return alert('กรุณากรอกชื่อผู้สั่งครับ');
   if (!phoneVal) return alert('กรุณากรอกเบอร์โทรศัพท์ครับ');
+  if (!isValidThaiPhone(phoneVal)) return alert('เบอร์โทรศัพท์ไม่ถูกต้อง กรุณากรอกเป็นตัวเลข 9-10 หลัก เช่น 081-234-5678 ครับ');
   if (!fbVal) return alert('กรุณากรอกชื่อ Facebook ครับ');
 
   isSubmitting = true;
   render();
 
-  const rand = String(Math.floor(1000 + Math.random() * 9000));
-  const code = `OB-${dateVal.slice(5,7)}${dateVal.slice(8,10)}-${rand}`;
+  const newCode = () => `OB-${dateVal.slice(5,7)}${dateVal.slice(8,10)}-${Math.floor(1000 + Math.random() * 9000)}`;
+  // ถ้ารอบก่อนส่งไม่สำเร็จ (เน็ตหลุด) ใช้รหัสเดิม เพื่อไม่ให้ร้านได้ออเดอร์ซ้ำ 2 ใบ
+  const reuse = retryOrderMeta && retryOrderMeta.code.slice(3, 7) === `${dateVal.slice(5,7)}${dateVal.slice(8,10)}`;
+  const code = reuse ? retryOrderMeta.code : newCode();
   const total = cart.reduce((s, c) => s + c.price * c.qty, 0);
-  const nowMs = Date.now();
+  const nowMs = reuse ? retryOrderMeta.createdAtMs : Date.now();
 
   const ord = {
     code,
@@ -161,20 +164,30 @@ async function submitOrder() {
     customerType: formState.customerType,
     status: formState.customerType === 'regular' ? 'รอยืนยันคิว' : 'รอโอนมัดจำ',
     importedToKitchen: false,
-    items: JSON.parse(JSON.stringify(cart)),
+    items: cart.map(c => ({ menuId: c.menuId, name: c.name, sizeLabel: c.sizeLabel, size: c.size, price: c.price, qty: c.qty })),
     total
   };
 
-  const res = await saveOrderToCloud(ord);
+  let res = await saveOrderToCloud(ord);
+  // รหัสชนกับออเดอร์อื่น -> สุ่มใหม่ (สูงสุด 3 ครั้ง)
+  for (let i = 0; i < 3 && res.duplicate; i++) {
+    ord.code = newCode();
+    res = await saveOrderToCloud(ord);
+  }
   isSubmitting = false;
 
-  if (res.ok) {
-    showToast('ส่งออเดอร์เข้าหลังบ้านร้านเรียบร้อยแล้วครับ!');
-  } else {
-    showToast('บันทึกรายการแล้ว (กรุณาส่งรหัสออเดอร์ทางแชทเพจเผื่อไว้ด้วยครับ)');
+  if (!res.ok) {
+    // ส่งไม่สำเร็จ: เก็บตะกร้าไว้ ให้ลูกค้ากดส่งใหม่ (ใช้รหัสเดิม) ห้ามขึ้นหน้า "สั่งสำเร็จ"
+    retryOrderMeta = { code: ord.code, createdAtMs: ord.createdAtMs };
+    render();
+    alert('❌ ส่งออเดอร์ไม่สำเร็จ (อินเทอร์เน็ตอาจไม่เสถียร)\n\nกรุณากดปุ่ม "ยืนยันการสั่งจอง" อีกครั้ง\nหรือโทร ' + SHOP_INFO.phone + ' / ทักแชทเพจร้านครับ');
+    return;
   }
 
+  retryOrderMeta = null;
+  showToast('ส่งออเดอร์เข้าระบบร้านเรียบร้อยแล้วครับ!');
   lastOrder = ord;
+  try { sessionStorage.setItem('ob_last_order_code', ord.code); } catch (e) {}
   cart = [];
   currentTab = 'done';
   listenOrderLive(code);

@@ -1,6 +1,7 @@
 // ตัวควบคุมหน้าจอและการสลับแท็บหน้าบ้าน
 function showTab(t) {
   currentTab = t;
+  try { sessionStorage.removeItem('ob_last_order_code'); } catch (e) {}
   if (t === 'status') {
     refreshLocalOrdersFromCloud();
   }
@@ -36,5 +37,18 @@ function render() {
   else if (currentTab === 'status') el.innerHTML = viewStatus();
   updateFloatingBar();
 }
+
+// ถ้าลูกค้าเพิ่งสั่งเสร็จแล้วออกไปแชท Facebook แล้วกดย้อนกลับ ให้กลับมาที่หน้าสรุปออเดอร์เดิม
+(function restoreLastOrder() {
+  let code = null;
+  try { code = sessionStorage.getItem('ob_last_order_code'); } catch (e) {}
+  if (!code) return;
+  const found = loadLocalOrders().find(o => o.code === code);
+  if (found) {
+    lastOrder = found;
+    currentTab = 'done';
+    listenOrderLive(code);
+  }
+})();
 
 render();

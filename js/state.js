@@ -10,6 +10,7 @@ let statusSearchText = '';
 let statusCloudResults = null; // null = ยังไม่ค้นหา, [] = ไม่พบ, [...] = พบจาก Firebase
 let statusSearching = false;
 let activeOrderUnsub = null;
+let retryOrderMeta = null; // { code, createdAtMs } เก็บไว้ใช้รหัสเดิมเมื่อกดส่งซ้ำหลังเน็ตหลุด (กันออเดอร์ซ้ำ)
 
 let formState = {
   pickupDate: getMinDateStr(),
@@ -41,6 +42,33 @@ function formatThaiDate(dateStr) {
 function fmt(n) { return Number(n || 0).toLocaleString('th-TH'); }
 function esc(s) {
   return String(s ?? '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ก๊อปปี้ข้อความ (มีสำรองสำหรับเบราว์เซอร์ในแอป Facebook/LINE ที่ไม่รองรับ navigator.clipboard)
+function copyText(txt) {
+  if (navigator.clipboard && window.isSecureContext) {
+    return navigator.clipboard.writeText(txt).then(() => true).catch(() => legacyCopy(txt));
+  }
+  return Promise.resolve(legacyCopy(txt));
+}
+function legacyCopy(txt) {
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = txt;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, txt.length);
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  } catch (e) { return false; }
+}
+
+// เบอร์มือถือ/บ้านไทย 9-10 หลัก ขึ้นต้นด้วย 0
+function isValidThaiPhone(p) {
+  return /^0\d{8,9}$/.test(String(p || '').replace(/[-\s]/g, ''));
 }
 
 function showToast(msg) {

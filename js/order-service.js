@@ -1,13 +1,27 @@
 // ตัวเชื่อมต่อฐานข้อมูล Firebase Firestore สำหรับฝั่งลูกค้าหน้าบ้าน
+// ส่งออเดอร์ขึ้น Firestore แบบปลอดภัย:
+// - ถ้ารหัสนี้มีคนใช้แล้ว (สุ่มชน / ปีที่แล้ววันเดียวกัน) จะไม่เขียนทับ แต่คืนค่า duplicate ให้สุ่มรหัสใหม่
+// - ถ้าเป็นออเดอร์เดิมที่ส่งซ้ำ (createdAtMs ตรงกัน) ถือว่าสำเร็จ ไม่สร้างซ้ำ
+// - ตั้งเวลารอสูงสุด 20 วินาที (กันปุ่มค้าง "กำลังส่ง" ตอนเน็ตมือถือหลุด)
 async function saveOrderToCloud(ord) {
-  saveOrderToLocal(ord);
   if (!firebaseReady || !db) {
     return { ok: false, offline: true };
   }
+  const ref = db.collection('orders').doc(ord.code);
+  const job = db.runTransaction(async tx => {
+    const snap = await tx.get(ref);
+    if (snap.exists && snap.data().createdAtMs !== ord.createdAtMs) {
+      throw new Error('DUPLICATE_CODE');
+    }
+    tx.set(ref, ord);
+  });
+  const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('TIMEOUT')), 20000));
   try {
-    await db.collection('orders').doc(ord.code).set(ord);
+    await Promise.race([job, timeout]);
+    saveOrderToLocal(ord);
     return { ok: true };
   } catch (err) {
+    if (err.message === 'DUPLICATE_CODE') return { ok: false, duplicate: true };
     console.error('Firestore save error:', err);
     return { ok: false, error: err.message };
   }

@@ -20,17 +20,23 @@ function buildOrderSummaryText(o) {
 function copyOrderSummary() {
   if (!lastOrder) return;
   const txt = buildOrderSummaryText(lastOrder);
-  navigator.clipboard.writeText(txt).then(() => {
-    showToast('ก๊อปปี้รหัสออเดอร์และรายละเอียดแล้ว! เอาไปวางในแชทได้เลยครับ');
+  copyText(txt).then(ok => {
+    if (ok) showToast('ก๊อปปี้รหัสออเดอร์และรายละเอียดแล้ว! เอาไปวางในแชทได้เลยครับ');
+    else alert('เครื่องนี้ก๊อปปี้อัตโนมัติไม่ได้ กรุณาจดรหัสออเดอร์ ' + lastOrder.code + ' แล้วพิมพ์ส่งในแชทครับ');
   });
 }
 
 function openFbChatWithCopy() {
   if (lastOrder) {
-    navigator.clipboard.writeText(buildOrderSummaryText(lastOrder)).catch(() => {});
-    showToast('ก๊อปปี้รหัสออเดอร์ให้อัตโนมัติแล้ว กำลังเปิดแชท Facebook...');
+    // ก๊อปปี้แบบ sync ก่อนเปิดแชท (บางเบราว์เซอร์ในแอปบล็อกการก๊อปปี้หลังเปิดหน้าใหม่)
+    const ok = legacyCopy(buildOrderSummaryText(lastOrder));
+    if (!ok) copyText(buildOrderSummaryText(lastOrder));
+    showToast('ก๊อปปี้รหัสออเดอร์แล้ว กำลังเปิดแชท Facebook...');
   }
-  window.open(SHOP_INFO.fbMessengerUrl, '_blank', 'noopener');
+  // เปิดแชทในหน้าต่างใหม่ ถ้าเบราว์เซอร์ในแอป Facebook/LINE บล็อกป๊อปอัป ให้เปิดในหน้าเดิมแทน
+  // (หน้าสรุปออเดอร์จะกลับมาได้ เพราะจำรหัสไว้ใน sessionStorage — ดู app.js)
+  const w = window.open(SHOP_INFO.fbMessengerUrl, '_blank');
+  if (!w) window.location.href = SHOP_INFO.fbMessengerUrl;
 }
 
 function viewDone() {

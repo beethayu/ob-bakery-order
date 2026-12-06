@@ -23,3 +23,12 @@ try {
 } catch (err) {
   console.warn('Firebase init warning:', err);
 }
+
+// แจ้งเตือนออเดอร์ใหม่เข้า LINE ร้าน: URL เว็บแอป Apps Script (gas/Code.gs) · ว่าง = ไม่ส่ง
+const NOTIFY_URL = '';
+function notifyShopNewOrder(code) {
+  if (!NOTIFY_URL) return;
+  try {
+    fetch(NOTIFY_URL, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ code }) }).catch(() => {});
+  } catch (e) {}
+}

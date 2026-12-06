@@ -1,0 +1,104 @@
+// OB Bakery — แจ้งเตือนออเดอร์ใหม่เข้า LINE (Apps Script ตัวส่งต่อ · ฟรี ไม่ต้องใช้ Blaze)
+// หน้าบ้านสั่งสำเร็จ → POST {code} มาที่นี่ → อ่านออเดอร์จริงจาก Firestore (get ตามรหัส ตาม Rules)
+// → ส่ง LINE ไปหาเจ้าของร้านคนเดียว (push ถึง LINE_TO ไม่ใช่ broadcast ลูกค้า)
+// กันสแปม: ต้องมีออเดอร์จริงใน Firestore + สั่งไม่เกิน 30 นาที + รหัสเดียวส่งครั้งเดียว
+// Script Properties: LINE_TOKEN (Channel access token) · LINE_TO (Your user ID ใน LINE Developers)
+
+const FS_DOC = 'https://firestore.googleapis.com/v1/projects/ob-homemade-bakery/databases/(default)/documents/orders/';
+
+function doPost(e) {
+  try {
+    const body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    const code = String(body.code || '').toUpperCase();
+    if (!/^OB-\d{4}-[A-Z0-9]{4}$/.test(code)) return out_({ ok: false, error: 'bad code' });
+    const cache = CacheService.getScriptCache();
+    if (cache.get('sent:' + code)) return out_({ ok: true, dup: true });
+    const lock = LockService.getScriptLock();
+    lock.waitLock(10000);
+    try {
+      if (cache.get('sent:' + code)) return out_({ ok: true, dup: true });
+      const o = readOrder_(code);
+      if (!o) return out_({ ok: false, error: 'not found' });
+      if (Math.abs(Date.now() - Number(o.createdAtMs || 0)) > 30 * 60 * 1000) return out_({ ok: false, error: 'old' });
+      pushLine_(orderText_(o));
+      cache.put('sent:' + code, '1', 21600);
+    } finally { lock.releaseLock(); }
+    return out_({ ok: true });
+  } catch (err) {
+    return out_({ ok: false, error: String(err && err.message || err) });
+  }
+}
+
+function doGet() { return out_({ ok: true, app: 'ob-bakery-notify' }); }
+
+function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+
+function readOrder_(code) {
+  const r = UrlFetchApp.fetch(FS_DOC + encodeURIComponent(code), { muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) return null;
+  return fsVal_({ mapValue: { fields: JSON.parse(r.getContentText()).fields || {} } });
+}
+
+// แปลงค่าแบบ Firestore REST → ค่า JS ธรรมดา
+function fsVal_(v) {
+  if (!v) return null;
+  if ('stringValue' in v) return v.stringValue;
+  if ('integerValue' in v) return Number(v.integerValue);
+  if ('doubleValue' in v) return Number(v.doubleValue);
+  if ('booleanValue' in v) return v.booleanValue;
+  if ('nullValue' in v) return null;
+  if ('arrayValue' in v) return (v.arrayValue.values || []).map(fsVal_);
+  if ('mapValue' in v) {
+    const o = {}, f = v.mapValue.fields || {};
+    Object.keys(f).forEach(k => { o[k] = fsVal_(f[k]); });
+    return o;
+  }
+  return null;
+}
+
+function fmt_(n) { return Number(n || 0).toLocaleString('en-US'); }
+function thDate_(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || '');
+  if (!m) return s || '-';
+  const mo = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'][+m[2] - 1];
+  return (+m[3]) + ' ' + mo + ' ' + String(+m[1] + 543).slice(2);
+}
+
+function orderText_(o) {
+  const d = o.delivery || {};
+  const isDeliv = d.method === 'delivery';
+  const lines = [
+    '🔔 ออเดอร์ใหม่ ' + o.code,
+    (o.customerType === 'regular' ? '⭐ ลูกค้าเก่า' : '🆕 ลูกค้าใหม่ (รอโอนมัดจำ)'),
+    '👤 ' + (o.name || '-') + ' · ' + (o.phone || '-'),
+    isDeliv
+      ? '🚗 จัดส่ง ' + thDate_(o.pickupDate) + ' ' + (d.slotLabel || '') + '\n   ' + (d.zoneName || '') + '\n   📍 ' + (d.address || '-') + (d.mapLink ? '\n   ' + d.mapLink : '')
+      : '🏠 รับเอง ' + thDate_(o.pickupDate) + ' ' + (o.pickupTime || '') + ' น.',
+    '──────────',
+    ...(o.items || []).map(it => '• ' + it.name + ' (' + it.sizeLabel + ') ×' + it.qty),
+    '──────────',
+    '💰 ค่าเค้ก ' + fmt_(o.total) + ' บ.' + (isDeliv ? (d.fee ? ' + ค่าส่ง ' + fmt_(d.fee) + ' บ.' : ' · ส่งฟรี') : ''),
+    o.topper ? '🏷️ ' + o.topper : '',
+    o.note ? '📝 ' + o.note : ''
+  ].filter(Boolean);
+  return lines.join('\n').slice(0, 4900);
+}
+
+function pushLine_(text) {
+  const p = PropertiesService.getScriptProperties();
+  const token = p.getProperty('LINE_TOKEN'), to = p.getProperty('LINE_TO');
+  if (!token || !to) throw new Error('ยังไม่ได้ตั้ง LINE_TOKEN / LINE_TO');
+  const r = UrlFetchApp.fetch('https://api.line.me/v2/bot/message/push', {
+    method: 'post',
+    contentType: 'application/json',
+    headers: { Authorization: 'Bearer ' + token },
+    payload: JSON.stringify({ to: to, messages: [{ type: 'text', text: text }] }),
+    muteHttpExceptions: true
+  });
+  if (r.getResponseCode() !== 200) throw new Error('LINE ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 200));
+}
+
+// กดรันในหน้า Apps Script เพื่อทดสอบ (ครั้งแรกจะขออนุญาตเชื่อมต่อภายนอก)
+function testLine() {
+  pushLine_('✅ ทดสอบแจ้งเตือนออเดอร์ OB Bakery — ถ้าเห็นข้อความนี้แปลว่าตั้งค่าถูกแล้ว');
+}

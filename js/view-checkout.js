@@ -245,6 +245,7 @@ async function submitOrder() {
   }
 
   retryOrderMeta = null;
+  notifyShopNewOrder(ord.code); // เด้ง LINE หาร้าน (ไม่รอผล)
   saveCustomerInfo(ord);
   showToast('ส่งออเดอร์เข้าระบบร้านเรียบร้อยแล้วครับ!');
   lastOrder = ord;

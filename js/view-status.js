@@ -6,7 +6,7 @@ function viewStatus() {
   return `
     <div class="card">
       <h2 style="margin:0 0 8px;color:var(--primary-dark)">🔍 เช็กสถานะออเดอร์ของคุณ</h2>
-      <p style="margin:0 0 14px;color:var(--muted)">กรอก <b>รหัสออเดอร์</b> (เช่น OB-1220-1234 ดูได้จากหน้าสั่งสำเร็จ) เพื่อดึงสถานะล่าสุดจากร้าน</p>
+      <p style="margin:0 0 14px;color:var(--muted)">กรอก <b>รหัสออเดอร์</b> (เช่น OB-1220-1234 ดูได้จากหน้าสั่งสำเร็จ) เพื่อดึงสถานะล่าสุดจากร้าน<br>ออเดอร์ที่สั่งจากเครื่องนี้จะแสดงอยู่ด้านล่างให้อัตโนมัติ · <b>ลืมรหัส / เปลี่ยนเครื่อง?</b> แชทหาร้านทางเพจ Facebook หรือโทร ${SHOP_INFO.phone} บอกชื่อกับเบอร์ที่สั่ง ร้านจะส่งรหัสให้ครับ</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
         <input type="text" id="searchCode" style="flex:1;min-width:220px" value="${esc(statusSearchText)}" placeholder="พิมพ์รหัสออเดอร์ เช่น OB-1220-1234" onkeydown="if(event.key==='Enter') handleStatusSearch()">
         <button class="btn btn-primary" style="width:auto;padding:12px 22px" onclick="handleStatusSearch()">
@@ -22,6 +22,7 @@ function viewStatus() {
         : renderStatusCards(displayList)
       }
     </div>
+    ${verRowHtml()}
   `;
 }
 
@@ -83,4 +84,26 @@ function renderStatusCards(list) {
     </div>
   `;
   }).join('');
+}
+
+// แถวเวอร์ชันท้ายหน้าเช็กสถานะ + ปุ่มเช็กอัปเดต
+function verRowHtml() {
+  const dev = typeof APP_BUILD === 'undefined' || APP_BUILD === '__BUILD__';
+  const m = /^(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})/.exec(dev ? '' : APP_BUILD);
+  const mon = ['', 'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+  const txt = m ? `${+m[3]} ${mon[+m[2]]} ${m[4]}:${m[5]} น.` : 'ไฟล์ในเครื่อง';
+  return `<div class="ver-row">เวอร์ชันเว็บ: ${txt}
+    <button type="button" class="btn btn-outline btn-sm" style="width:auto;margin-left:6px" onclick="statusCheckUpdate()">🔄 เช็กอัปเดต</button>
+    <div id="updResult" style="margin-top:6px;min-height:20px"></div></div>`;
+}
+function statusCheckUpdate() {
+  const el = document.getElementById('updResult');
+  if (el) el.textContent = 'กำลังเช็ก...';
+  checkUpdateManual(r => {
+    if (!el) return;
+    if (r.dev) el.textContent = 'เปิดจากไฟล์ในเครื่อง ไม่มีการเช็กอัปเดต';
+    else if (r.err) el.textContent = '⚠️ เช็กไม่สำเร็จ ลองใหม่อีกครั้ง';
+    else if (r.isNew) { el.innerHTML = '✨ มีเวอร์ชันใหม่ <button type="button" class="btn btn-green btn-sm" style="width:auto" onclick="reloadLatest(\'' + r.latest + '\')">โหลดเลย</button>'; }
+    else el.textContent = '✅ เป็นเวอร์ชันล่าสุดแล้ว';
+  });
 }

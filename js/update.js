@@ -1,3 +1,16 @@
+// ปุ่ม "เช็กอัปเดต" ในหน้าตั้งค่า: cb({dev}|{err}|{latest,isNew})
+window.checkUpdateManual = function (cb) {
+  if (typeof APP_BUILD === 'undefined' || APP_BUILD === '__BUILD__') return cb({ dev: true });
+  fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })
+    .then(function (r) { return r.text(); })
+    .then(function (t) {
+      var m = /APP_BUILD\s*=\s*'([^']+)'/.exec(t);
+      if (!m) return cb({ err: true });
+      cb({ latest: m[1], isNew: m[1] !== APP_BUILD });
+    }).catch(function () { cb({ err: true }); });
+};
+// บังคับโหลดหน้าใหม่ข้ามแคช (ใช้ได้แม้เครื่องมีเวอร์ชันเก่า)
+window.reloadLatest = function (b) { location.replace(location.pathname + '?v=' + encodeURIComponent(b || Date.now()) + location.hash); };
 // ตัวโหลดเวอร์ชันใหม่เอง: เทียบ APP_BUILD ในหน้า (ถูก stamp ตอน deploy บน Vercel) กับของที่เซิร์ฟเวอร์มีตอนนี้
 // เจอใหม่ → ขึ้นแถบเขียว "มีเวอร์ชันใหม่ · แตะเพื่อโหลด" (ไม่โหลดเองกลางทาง กันข้อมูลที่กำลังพิมพ์หาย)
 // เปิดจากไฟล์ในคอม (APP_BUILD = __BUILD__) = ไม่เช็ก

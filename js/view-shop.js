@@ -8,7 +8,7 @@ function viewShop() {
       <div class="hero-badges">
         <span class="pill">📅 สั่งล่วงหน้าอย่างน้อย 2 วัน</span>
         <span class="pill">⭐ ลูกค้าเก่า จ่ายวันรับของได้เลย</span>
-        <span class="pill">📞 โทร. ${SHOP_INFO.phone}</span>
+        <a class="pill tel-pill" href="tel:${SHOP_INFO.phone.replace(/-/g, "")}">📞 โทร. ${SHOP_INFO.phone}</a>
       </div>
       <div class="gallery-strip">
         ${GALLERY_PHOTOS.map(g => `
@@ -40,6 +40,7 @@ function viewShop() {
             <div class="menu-body">
               <h3 class="menu-title">${esc(item.name)}</h3>
               <p class="menu-desc">${esc(item.desc)}</p>
+              ${item.seasons ? `<div class="season-note">🧧 รับออเดอร์เฉพาะ: ${item.seasons.map(s => `<b>${s.label}</b> ${esc(formatThaiDate(s.from))} – ${esc(formatThaiDate(s.to))}`).join(" · ")}</div>` : ""}
               <div class="size-grid">
                 ${item.options.map((opt, idx) => `
                   <button type="button" class="size-btn ${curIdx===idx?'active':''}" onclick="selectMenuOpt('${item.id}', ${idx})">
@@ -48,8 +49,8 @@ function viewShop() {
                   </button>
                 `).join('')}
               </div>
-              ${item.paused
-                ? `<button type="button" class="btn btn-primary" disabled style="opacity:.55">เร็วๆ นี้ · ยังไม่รับออเดอร์</button>`
+              ${itemClosedMsg(item)
+                ? `<button type="button" class="btn btn-primary" disabled style="opacity:.55">${itemClosedMsg(item)}</button>`
                 : `<button type="button" class="btn btn-primary" onclick="addToCart('${item.id}')">+ ใส่ตะกร้า (${fmt(item.options[curIdx].price)} บ.)</button>`}
             </div>
           </div>
@@ -66,7 +67,7 @@ function selectMenuOpt(menuId, idx) {
 
 function addToCart(menuId) {
   const item = MENU_ITEMS.find(m => m.id === menuId);
-  if (!item || item.paused) return;
+  if (!item || itemClosedMsg(item)) return;
   const optIdx = selectedOption[menuId] || 0;
   const opt = item.options[optIdx];
   const key = `${menuId}__${opt.label}`;
@@ -75,4 +76,15 @@ function addToCart(menuId) {
   else cart.push({ key, menuId, name: item.name, sizeLabel: opt.label, size: opt.size, price: opt.price, qty: 1 });
   showToast(`เพิ่ม "${item.name} (${opt.label})" ลงตะกร้าแล้ว`);
   render();
+}
+
+// เมนูที่ปิดรับอยู่ตอนนี้ → คืนข้อความบนปุ่ม (ว่าง = สั่งได้)
+function itemClosedMsg(item) {
+  if (item.paused) return 'เร็วๆ นี้ · ยังไม่รับออเดอร์';
+  if (item.seasons) {
+    const d = new Date(), pad = n => String(n).padStart(2, '0');
+    const today = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    if (!item.seasons.some(s => today >= s.from && today <= s.to)) return 'เปิดรับเฉพาะช่วงเทศกาล';
+  }
+  return '';
 }

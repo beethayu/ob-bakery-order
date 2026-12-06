@@ -1,0 +1,183 @@
+// หน้าตรวจสอบตะกร้า เลือกวันรับเค้ก และกรอกข้อมูลผู้สั่ง
+function viewCheckout() {
+  const total = cart.reduce((s, c) => s + c.price * c.qty, 0);
+  const minDate = getMinDateStr();
+
+  return `
+    <div style="margin-bottom:14px">
+      <button class="btn btn-outline btn-sm" onclick="showTab('shop')">← กลับไปเลือกเค้กเพิ่ม</button>
+    </div>
+
+    <div class="card">
+      <h2 style="margin:0 0 12px;color:var(--primary-dark)">🛒 1. ตรวจสอบรายการเค้กในตะกร้า</h2>
+      ${cart.map((c, idx) => `
+        <div class="cart-row">
+          <div>
+            <b style="font-size:18px">${esc(c.name)}</b>
+            <div style="color:var(--muted);font-size:15px">${esc(c.sizeLabel)} • ชิ้นละ ${fmt(c.price)} บาท</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:14px">
+            <div class="qty-ctrl">
+              <button type="button" class="qty-btn" onclick="changeCartQty(${idx}, -1)">−</button>
+              <b style="font-size:19px;min-width:24px;text-align:center">${c.qty}</b>
+              <button type="button" class="qty-btn" onclick="changeCartQty(${idx}, 1)">+</button>
+            </div>
+            <b style="font-size:18px;min-width:85px;text-align:right;color:var(--primary-dark)">${fmt(c.price * c.qty)} บ.</b>
+          </div>
+        </div>
+      `).join('')}
+      <div style="display:flex;justify-content:space-between;align-items:center;padding-top:14px;font-size:21px;font-weight:800;color:var(--primary-dark)">
+        <span>ยอดรวมทั้งหมด</span>
+        <span>${fmt(total)} บาท</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 style="margin:0 0 12px;color:var(--primary-dark)">📅 2. เลือกวัน-เวลารับเค้ก และกรอกข้อมูลผู้สั่ง</h2>
+      <div class="notice-box notice-amber">
+        ⏰ <b>เงื่อนไขการจองคิว:</b> กรุณาสั่งล่วงหน้าอย่างน้อย <b>2 วัน</b> (รับได้เร็วสุดวันที่ <b>${formatThaiDate(minDate)}</b>) เพื่อให้ทางร้านเตรียมอบสดใหม่ทุกก้อนครับ
+      </div>
+
+      <div class="form-row">
+        <div>
+          <label class="field-lbl">วันที่ต้องการรับเค้ก *</label>
+          <input type="date" id="fDate" min="${minDate}" value="${formState.pickupDate < minDate ? minDate : formState.pickupDate}" onchange="formState.pickupDate=this.value">
+        </div>
+        <div>
+          <label class="field-lbl">เวลารับเค้กโดยประมาณ *</label>
+          <select id="fTime" onchange="formState.pickupTime=this.value">
+            ${['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00'].map(t =>
+              `<option value="${t}" ${formState.pickupTime===t?'selected':''}>${t} น.</option>`
+            ).join('')}
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div>
+          <label class="field-lbl">ป้ายแต่งหน้าเค้ก</label>
+          <select id="fTopper" onchange="formState.topper=this.value">
+            ${[
+              'ป้ายสวัสดีปีใหม่ / Happy New Year',
+              'ป้ายวันเกิด / Happy Birthday',
+              'ไม่ใส่ป้าย',
+              'ระบุข้อความพิเศษในช่องหมายเหตุ'
+            ].map(tp => `<option value="${tp}" ${formState.topper===tp?'selected':''}>${tp}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label class="field-lbl">หมายเหตุเพิ่มเติม (ถ้ามี)</label>
+          <input type="text" id="fNote" value="${esc(formState.note)}" placeholder="เช่น เขียนชื่อบนหน้าเค้ก / ขอเทียน" onchange="formState.note=this.value">
+        </div>
+      </div>
+
+      <hr style="border:none;border-top:1px solid var(--border);margin:18px 0">
+
+      <div class="form-row">
+        <div>
+          <label class="field-lbl">ชื่อ-นามสกุล หรือ ชื่อเล่น *</label>
+          <input type="text" id="fName" value="${esc(formState.name)}" placeholder="เช่น คุณสมชาย / พี่นิด" onchange="formState.name=this.value">
+        </div>
+        <div>
+          <label class="field-lbl">เบอร์โทรศัพท์ *</label>
+          <input type="tel" id="fPhone" value="${esc(formState.phone)}" placeholder="เช่น 081-234-5678" onchange="formState.phone=this.value">
+        </div>
+        <div>
+          <label class="field-lbl">ชื่อ Facebook ของคุณ *</label>
+          <input type="text" id="fFb" value="${esc(formState.fbName)}" placeholder="เพื่อให้ร้านตรวจสอบในแชทได้ง่าย" onchange="formState.fbName=this.value">
+        </div>
+      </div>
+
+      <label class="field-lbl" style="margin-top:16px">3. เลือกประเภทลูกค้า *</label>
+      <div class="cust-type-grid">
+        <div class="cust-card ${formState.customerType==='regular'?'active':''}" onclick="setCustType('regular')">
+          <h4>⭐ ลูกค้าเก่า (เคยสั่งแล้ว)</h4>
+          <p>ไม่ต้องทักแชท ไม่ต้องโอนมัดจำ รอร้านกดยืนยันคิว แล้วชำระเงินวันรับเค้กได้เลย</p>
+        </div>
+        <div class="cust-card ${formState.customerType==='new'?'active':''}" onclick="setCustType('new')">
+          <h4>🆕 ลูกค้าใหม่</h4>
+          <p>กดยืนยันเพื่อรับ <b>รหัสออเดอร์</b> แล้วส่งรหัสพร้อมสลิปมัดจำในแชท Facebook เพจร้าน</p>
+        </div>
+      </div>
+
+      <button type="button" class="btn btn-green" style="width:100%;padding:16px;font-size:20px" ${isSubmitting ? 'disabled' : ''} onclick="submitOrder()">
+        ${isSubmitting ? '⏳ กำลังส่งออเดอร์เข้าระบบร้าน...' : `✅ ยืนยันการสั่งจองเค้ก (${fmt(total)} บาท)`}
+      </button>
+    </div>
+  `;
+}
+
+function changeCartQty(idx, delta) {
+  cart[idx].qty += delta;
+  if (cart[idx].qty <= 0) cart.splice(idx, 1);
+  if (cart.length === 0 && currentTab === 'checkout') currentTab = 'shop';
+  render();
+}
+
+function setCustType(t) {
+  formState.customerType = t;
+  render();
+}
+
+async function submitOrder() {
+  if (isSubmitting) return;
+  const minDate = getMinDateStr();
+  const dateVal = document.getElementById('fDate').value;
+  const timeVal = document.getElementById('fTime').value;
+  const topperVal = document.getElementById('fTopper').value;
+  const noteVal = document.getElementById('fNote').value.trim();
+  const nameVal = document.getElementById('fName').value.trim();
+  const phoneVal = document.getElementById('fPhone').value.trim();
+  const fbVal = document.getElementById('fFb').value.trim();
+
+  if (!dateVal || dateVal < minDate) {
+    return alert(`กรุณาเลือกวันรับเค้กล่วงหน้าอย่างน้อย 2 วัน (ตั้งแต่ ${formatThaiDate(minDate)} เป็นต้นไป) ครับ`);
+  }
+  if (!nameVal) return alert('กรุณากรอกชื่อผู้สั่งครับ');
+  if (!phoneVal) return alert('กรุณากรอกเบอร์โทรศัพท์ครับ');
+  if (!fbVal) return alert('กรุณากรอกชื่อ Facebook ครับ');
+
+  isSubmitting = true;
+  render();
+
+  const rand = String(Math.floor(1000 + Math.random() * 9000));
+  const code = `OB-${dateVal.slice(5,7)}${dateVal.slice(8,10)}-${rand}`;
+  const total = cart.reduce((s, c) => s + c.price * c.qty, 0);
+  const nowMs = Date.now();
+
+  const ord = {
+    code,
+    createdAt: new Date(nowMs).toLocaleString('th-TH'),
+    createdAtMs: nowMs,
+    updatedAtMs: nowMs,
+    pickupDate: dateVal,
+    pickupTime: timeVal,
+    topper: topperVal,
+    note: noteVal,
+    name: nameVal,
+    phone: phoneVal,
+    phoneClean: phoneVal.replace(/[-\s]/g, ''),
+    fbName: fbVal,
+    customerType: formState.customerType,
+    status: formState.customerType === 'regular' ? 'รอยืนยันคิว' : 'รอโอนมัดจำ',
+    importedToKitchen: false,
+    items: JSON.parse(JSON.stringify(cart)),
+    total
+  };
+
+  const res = await saveOrderToCloud(ord);
+  isSubmitting = false;
+
+  if (res.ok) {
+    showToast('ส่งออเดอร์เข้าหลังบ้านร้านเรียบร้อยแล้วครับ!');
+  } else {
+    showToast('บันทึกรายการแล้ว (กรุณาส่งรหัสออเดอร์ทางแชทเพจเผื่อไว้ด้วยครับ)');
+  }
+
+  lastOrder = ord;
+  cart = [];
+  currentTab = 'done';
+  listenOrderLive(code);
+  render();
+  window.scrollTo(0, 0);
+}

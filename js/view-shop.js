@@ -1,0 +1,74 @@
+// หน้าเลือกเมนูเค้กและขนาด
+function viewShop() {
+  return `
+    <div class="hero">
+      <h1>🎂 เมนูเค้กโฮมเมด — ${SHOP_INFO.name}</h1>
+      <p>อบสดใหม่ทุกก้อน ใช้วัตถุดิบคุณภาพ กดเลือกเค้กที่ชอบแล้วจองคิวล่วงหน้าได้เลยครับ (ไม่ต้องสมัครสมาชิก)</p>
+      <div class="hero-badges">
+        <span class="pill">📅 สั่งล่วงหน้าอย่างน้อย 2 วัน</span>
+        <span class="pill">⭐ ลูกค้าเก่า จ่ายวันรับของได้เลย</span>
+        <span class="pill">📞 โทร. ${SHOP_INFO.phone}</span>
+      </div>
+      <div class="gallery-strip">
+        ${GALLERY_PHOTOS.map(g => `
+          <div class="gallery-item">
+            <img src="${g.src}" alt="${esc(g.caption)}">
+            <div class="gallery-cap">${esc(g.caption)}</div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <div class="section-head">
+      <h2>🍰 เลือกเมนูและขนาดที่ต้องการ</h2>
+      <span style="color:var(--muted);font-size:15px">กดเลือกขนาด แล้วกด "+ ใส่ตะกร้า"</span>
+    </div>
+
+    <div class="menu-grid">
+      ${MENU_ITEMS.map(item => {
+        const curIdx = selectedOption[item.id] || 0;
+        return `
+          <div class="menu-card">
+            <div class="menu-img-wrap">
+              ${item.photo
+                ? `<img src="${item.photo}" alt="${esc(item.name)}">`
+                : `<div class="menu-placeholder">${item.emoji || '🎂'}<span>${SHOP_INFO.name}</span></div>`
+              }
+              ${item.badge ? `<span class="tag-best">${item.badge}</span>` : ''}
+            </div>
+            <div class="menu-body">
+              <h3 class="menu-title">${esc(item.name)}</h3>
+              <p class="menu-desc">${esc(item.desc)}</p>
+              <div class="size-grid">
+                ${item.options.map((opt, idx) => `
+                  <button type="button" class="size-btn ${curIdx===idx?'active':''}" onclick="selectMenuOpt('${item.id}', ${idx})">
+                    <span class="sz-lbl">${esc(opt.label)}</span>
+                    <span class="sz-pr">${fmt(opt.price)}.-</span>
+                  </button>
+                `).join('')}
+              </div>
+              <button type="button" class="btn btn-primary" onclick="addToCart('${item.id}')">+ ใส่ตะกร้า (${fmt(item.options[curIdx].price)} บ.)</button>
+            </div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
+function selectMenuOpt(menuId, idx) {
+  selectedOption[menuId] = idx;
+  render();
+}
+
+function addToCart(menuId) {
+  const item = MENU_ITEMS.find(m => m.id === menuId);
+  const optIdx = selectedOption[menuId] || 0;
+  const opt = item.options[optIdx];
+  const key = `${menuId}__${opt.label}`;
+  const found = cart.find(c => c.key === key);
+  if (found) found.qty += 1;
+  else cart.push({ key, menuId, name: item.name, sizeLabel: opt.label, size: opt.size, price: opt.price, qty: 1 });
+  showToast(`เพิ่ม "${item.name} (${opt.label})" ลงตะกร้าแล้ว`);
+  render();
+}

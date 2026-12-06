@@ -6,7 +6,7 @@ function buildOrderSummaryText(o) {
     `🎂 ออเดอร์ร้าน ${SHOP_INFO.name}`,
     `รหัสออเดอร์: ${o.code}`,
     `ผู้สั่ง: ${o.name} (โทร. ${o.phone})`,
-    `Facebook: ${o.fbName}`,
+    o.fbName ? `Facebook: ${o.fbName}` : '',
     `วันรับเค้ก: ${formatThaiDate(o.pickupDate)} เวลา ${o.pickupTime} น.`,
     `ป้ายหน้าเค้ก: ${o.topper}`,
     o.note ? `หมายเหตุ: ${o.note}` : '',
@@ -139,7 +139,7 @@ function viewDone() {
 
       <div style="text-align:left;background:var(--surface-warm);padding:16px;border-radius:14px;margin-top:18px;font-size:15.5px">
         <b>สรุปรายการสั่งซื้อ:</b><br>
-        • ผู้สั่ง: ${esc(o.name)} (โทร. ${esc(o.phone)} | FB: ${esc(o.fbName)})<br>
+        • ผู้สั่ง: ${esc(o.name)} (โทร. ${esc(o.phone)}${o.fbName ? ` | FB: ${esc(o.fbName)}` : ''})<br>
         • วันรับเค้ก: <b>${formatThaiDate(o.pickupDate)} เวลา ${o.pickupTime} น.</b><br>
         • ป้ายหน้าเค้ก: ${esc(o.topper)}<br>
         ${o.note ? `• หมายเหตุ: ${esc(o.note)}<br>` : ''}

@@ -83,8 +83,9 @@ function viewCheckout() {
           <input type="tel" id="fPhone" value="${esc(formState.phone)}" placeholder="เช่น 081-234-5678" inputmode="tel" autocomplete="tel" maxlength="13" oninput="formState.phone=this.value">
         </div>
         <div>
-          <label class="field-lbl">ชื่อ Facebook ของคุณ *</label>
-          <input type="text" id="fFb" value="${esc(formState.fbName)}" placeholder="เพื่อให้ร้านตรวจสอบในแชทได้ง่าย" oninput="formState.fbName=this.value">
+          <label class="field-lbl">ชื่อ Facebook (ไม่บังคับ)</label>
+          <input type="text" id="fFb" value="${esc(formState.fbName)}" placeholder="จำไม่ได้ เว้นว่างไว้ได้เลยครับ" oninput="formState.fbName=this.value">
+          <div class="field-hint">ไม่ต้องใส่ก็ได้ ร้านใช้รหัสออเดอร์เช็กในแชทแทน</div>
         </div>
       </div>
 
@@ -136,7 +137,6 @@ async function submitOrder() {
   if (!nameVal) return alert('กรุณากรอกชื่อผู้สั่งครับ');
   if (!phoneVal) return alert('กรุณากรอกเบอร์โทรศัพท์ครับ');
   if (!isValidThaiPhone(phoneVal)) return alert('เบอร์โทรศัพท์ไม่ถูกต้อง กรุณากรอกเป็นตัวเลข 9-10 หลัก เช่น 081-234-5678 ครับ');
-  if (!fbVal) return alert('กรุณากรอกชื่อ Facebook ครับ');
 
   isSubmitting = true;
   render();
@@ -185,6 +185,7 @@ async function submitOrder() {
   }
 
   retryOrderMeta = null;
+  saveCustomerInfo(ord);
   showToast('ส่งออเดอร์เข้าระบบร้านเรียบร้อยแล้วครับ!');
   lastOrder = ord;
   try { sessionStorage.setItem('ob_last_order_code', ord.code); } catch (e) {}

@@ -23,6 +23,21 @@ let formState = {
   customerType: 'new' // 'regular' | 'new'
 };
 
+// จำ ชื่อ + เบอร์ + ชื่อเฟซ ของลูกค้าไว้ในเครื่องเขาเอง (สั่งรอบหน้าไม่ต้องพิมพ์ใหม่)
+const CUSTOMER_KEY = 'ob_customer_v1';
+function saveCustomerInfo(o) {
+  try { localStorage.setItem(CUSTOMER_KEY, JSON.stringify({ name: o.name, phone: o.phone, fbName: o.fbName || '' })); } catch (e) {}
+}
+(function loadCustomerInfo() {
+  try {
+    const c = JSON.parse(localStorage.getItem(CUSTOMER_KEY) || 'null');
+    if (!c) return;
+    formState.name = c.name || '';
+    formState.phone = c.phone || '';
+    formState.fbName = c.fbName || '';
+  } catch (e) {}
+})();
+
 function getMinDateStr() {
   const d = new Date();
   d.setDate(d.getDate() + 2);

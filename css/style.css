@@ -423,3 +423,5 @@
   .bank-row { margin: 4px 0; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
   .bank-no { font-size: 20px; color: var(--primary-dark); letter-spacing: 0.5px; }
   .bank-row .btn { min-height: 44px; }
+
+  .field-hint { font-size: 14px; color: var(--muted); margin-top: 4px; }

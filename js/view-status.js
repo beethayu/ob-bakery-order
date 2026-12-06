@@ -109,24 +109,68 @@ function statusCheckUpdate() {
   });
 }
 
-// กระดานคิวทั้งร้าน (ซ่อนข้อมูลส่วนตัว) — ช่วยหาออเดอร์ของตัวเองเมื่อลืมรหัส
+// กระดานคิวทั้งร้าน (ซ่อนข้อมูลส่วนตัว) — ช่วยหาออเดอร์ของตัวเองเมื่อลืมรหัส / เปลี่ยนเครื่อง
+let boardTab = 'active'; // 'active' | 'done' | 'all'
+function setBoardTab(t) { boardTab = t; render(); }
+const BOARD_NOTE = {
+  'รอโอนมัดจำ': '⏳ รอโอนมัดจำ 50% และส่งสลิปในแชทเพจ',
+  'รอยืนยันคิว': '🔍 ร้านกำลังตรวจสอบคิวให้ครับ',
+  'ยืนยันคิวแล้ว': '✅ จองคิวสำเร็จ รอถึงวันอบสดใหม่ครับ',
+  'กำลังทำ': '🎂 กำลังอบและแต่งหน้าเค้ก เตรียมรับตามเวลานัด',
+  'ส่งมอบแล้ว': '🎉 ส่งมอบเรียบร้อยแล้ว ขอบคุณที่อุดหนุนครับ'
+};
+function boardDayLabel(d) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || '');
+  if (!m) return d || 'ไม่ระบุวันรับ';
+  const days = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
+  const mon = ['', 'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+  const dt = new Date(+m[1], +m[2] - 1, +m[3]);
+  return `วัน${days[dt.getDay()]}ที่ ${+m[3]} ${mon[+m[2]]} ${+m[1] + 543}`;
+}
 function boardHtml() {
   if (statusBoard === null) return statusBoardLoading ? '<div class="card" style="text-align:center;color:var(--muted)">กำลังโหลดคิวร้าน...</div>' : '';
   if (statusBoard === 'error') return '';
-  const list = statusBoard.filter(b => b.status !== 'ยกเลิก' && b.status !== 'ส่งมอบแล้ว');
-  if (!list.length) return '';
+  const live = b => b.status !== 'ยกเลิก';
+  const isDone = b => b.status === 'ส่งมอบแล้ว';
+  const d30 = new Date(); d30.setDate(d30.getDate() - 30);
+  const lim = `${d30.getFullYear()}-${String(d30.getMonth() + 1).padStart(2, '0')}-${String(d30.getDate()).padStart(2, '0')}`;
+  const act = statusBoard.filter(b => live(b) && !isDone(b));
+  const dn = statusBoard.filter(b => isDone(b) && (b.pickupDate || '') >= lim);
+  const all = statusBoard.filter(live);
+  const key = b => `${b.pickupDate || ''} ${b.pickupTime || ''}`;
+  let list = boardTab === 'done' ? dn.slice().sort((a, b) => key(b).localeCompare(key(a)))
+           : boardTab === 'all' ? all.slice().sort((a, b) => key(a).localeCompare(key(b)))
+           : act.slice().sort((a, b) => key(a).localeCompare(key(b)));
+  const groups = [];
+  list.forEach(b => {
+    const g = groups.length && groups[groups.length - 1].d === b.pickupDate ? groups[groups.length - 1] : null;
+    if (g) g.items.push(b); else groups.push({ d: b.pickupDate, items: [b] });
+  });
+  const nm = b => b.nameMask || ((b.ini || '?') + '•');
   return `
   <div class="card">
     <h3 style="margin:0 0 4px;color:var(--primary-dark)">📋 คิวทั้งหมดของร้าน</h3>
-    <p style="margin:0 0 10px;color:var(--muted);font-size:14.5px">ลืมรหัส? ดูจาก <b>ชื่อ + วันรับ + ท้ายรหัส</b> ของคุณ (ร้านไม่แสดงเบอร์โทร ยอดเงิน และรายการสินค้า)</p>
-    <div class="board">
-      ${list.map(b => `
-        <div class="board-row ${b.mine ? 'mine' : ''}">
-          <span class="board-av">${esc(b.ini)}</span>
-          <span class="board-mid"><b>${esc(b.name || b.ini)}</b><br><span class="board-code">${esc(formatThaiDate(b.pickupDate))} ${esc(b.pickupTime)} น. · ${esc(b.codeMask)}</span></span>
-          <span class="pill" style="${getStatusBadgeStyle(b.status)}">${esc(b.status)}</span>
-          ${b.mine ? `<button type="button" class="btn btn-outline btn-sm" style="width:auto" onclick="statusSearchText='${esc(b.mine)}';searchOrdersFromCloud('${esc(b.mine)}')">ของฉัน</button>` : ''}
-        </div>`).join('')}
+    <p style="margin:0 0 10px;color:var(--muted);font-size:14.5px">เปลี่ยนเครื่อง / ลืมรหัส? ดูคิวของคุณจาก <b>ชื่อ + วันรับ + ท้ายรหัส</b> · คิวที่สั่งจากเครื่องนี้จะมีป้าย <b>⭐ ของคุณ</b> (ร้านไม่แสดงเบอร์โทร ยอดเงิน และรายการสินค้า)</p>
+    <div class="seg-tabs">
+      <button type="button" class="sub-tab ${boardTab === 'active' ? 'active' : ''}" onclick="setBoardTab('active')">กำลังดำเนินการ (${act.length})</button>
+      <button type="button" class="sub-tab ${boardTab === 'done' ? 'active' : ''}" onclick="setBoardTab('done')">ส่งมอบแล้ว (${dn.length})</button>
+      <button type="button" class="sub-tab ${boardTab === 'all' ? 'active' : ''}" onclick="setBoardTab('all')">ทั้งหมด (${all.length})</button>
     </div>
+    ${list.length ? `<div class="board">${groups.map(g => `
+      <div class="board-day">📅 ${esc(boardDayLabel(g.d))} (${g.items.length} คิว)</div>
+      ${g.items.map(b => `
+        <div class="board-row ${b.mine ? 'mine' : ''}">
+          <span class="board-av">${esc(b.ini || '?')}</span>
+          <span class="board-mid">
+            <b>${esc(nm(b))}</b>${b.mine ? ' <span class="mine-tag">⭐ ของคุณ</span>' : ''}<br>
+            <span class="board-code">${esc(b.pickupTime || '')} น. · ${esc(b.codeMask)}${b.itemCount ? ` · ${b.itemCount} รายการ` : ''}</span>
+            <span class="board-note">${esc(BOARD_NOTE[b.status] || '')}</span>
+          </span>
+          <span class="board-side">
+            <span class="pill" style="${getStatusBadgeStyle(b.status)}">${esc(b.status)}</span>
+            ${b.mine ? `<button type="button" class="btn btn-outline btn-sm" style="width:auto;margin-top:6px" onclick="statusSearchText='${esc(b.mine)}';searchOrdersFromCloud('${esc(b.mine)}')">ดูออเดอร์</button>` : ''}
+          </span>
+        </div>`).join('')}`).join('')}</div>`
+      : '<p style="color:var(--muted);margin:6px 0 0">ยังไม่มีคิวในหมวดนี้ครับ</p>'}
   </div>`;
 }

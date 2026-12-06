@@ -436,3 +436,10 @@
   .board-av { width: 38px; height: 38px; border-radius: 50%; background: var(--primary-light, #EDE0D4); color: var(--primary-dark); font-weight: 800; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
   .board-mid { flex: 1 1 auto; min-width: 0; font-size: 15px; line-height: 1.35; }
   .board-code { color: var(--muted); font-size: 13.5px; letter-spacing: .5px; }
+  .board-day { margin: 14px 0 2px; font-weight: 800; color: var(--primary-dark); font-size: 15.5px; }
+  .board-note { display: block; margin-top: 3px; font-size: 14px; color: var(--text, #3E2723); line-height: 1.35; }
+  .board-side { flex: 0 0 auto; text-align: right; display: flex; flex-direction: column; align-items: flex-end; }
+  .mine-tag { display: inline-block; background: #FFE9B8; color: #7A4A00; border-radius: 8px; padding: 1px 7px; font-size: 13px; font-weight: 800; white-space: nowrap; }
+  .seg-tabs { display: flex; gap: 6px; margin: 0 0 8px; }
+  .seg-tabs .sub-tab { flex: 1 1 0; min-width: 0; font: 700 14px inherit; font-family: inherit; padding: 10px 6px; border-radius: 10px; border: 1px solid var(--border); background: #fff; color: var(--muted); cursor: pointer; line-height: 1.25; }
+  .seg-tabs .sub-tab.active { background: var(--primary-dark); color: #fff; border-color: var(--primary-dark); }

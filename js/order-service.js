@@ -120,7 +120,7 @@ async function loadBoard() {
   try {
     const mine = {};
     for (const o of loadLocalOrders()) mine[await boardKey(o.code)] = o.code;
-    const snap = await db.collection('orderBoard').orderBy('pickupDate').limit(150).get();
+    const snap = await db.collection('orderBoard').orderBy("pickupDate").limit(300).get();
     const list = [];
     snap.forEach(d => list.push(Object.assign({ mine: mine[d.id] || '' }, d.data())));
     statusBoard = list;

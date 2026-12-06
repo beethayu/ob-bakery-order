@@ -107,6 +107,7 @@ function viewDone() {
         </div>
       </div>
 
+      <div class="notice-box" style="text-align:left;margin-top:12px;background:#FFF7E6;border:1px solid #FDE68A">📸 <b>แนะนำแคปหน้าจอนี้เก็บไว้</b> เผื่อเปลี่ยนเครื่องแล้วมาเช็กสถานะ (ใช้รหัสออเดอร์ด้านบนค้นหาได้เลย)</div>
       ${IS_LINE ? `<div class="notice-box notice-blue" style="text-align:left;margin-top:12px">📱 ถ้าปุ่มเปิดแชท Facebook ไม่เด้งเข้าแอป Messenger ให้กดก๊อปปี้รหัสแล้วเปิด Messenger เองได้เลยครับ</div>` : ''}
       ${isNew ? `
         ${renderBankBox(o.total)}

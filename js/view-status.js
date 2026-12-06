@@ -163,7 +163,7 @@ function boardHtml() {
           <span class="board-av">${esc(b.ini || '?')}</span>
           <span class="board-mid">
             <b>${esc(nm(b))}</b>${b.mine ? ' <span class="mine-tag">⭐ ของคุณ</span>' : ''}<br>
-            <span class="board-code">${esc(b.pickupTime || '')} น. · ${esc(b.codeMask)}${b.itemCount ? ` · ${b.itemCount} รายการ` : ''}</span>
+            <span class="board-code">${b.deliveryMethod === 'delivery' ? '🚗 ส่ง' + (b.deliverySlot ? ' ' + esc(b.deliverySlot) : '') : '🏠 รับเอง ' + esc(b.pickupTime || '') + ' น.'} · ${esc(b.codeMask)}${b.itemCount ? ` · ${b.itemCount} รายการ` : ''}</span>
             <span class="board-note">${esc(BOARD_NOTE[b.status] || '')}</span>
           </span>
           <span class="board-side">

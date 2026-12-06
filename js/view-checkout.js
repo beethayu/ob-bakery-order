@@ -95,8 +95,8 @@ function viewCheckout() {
           <p>ไม่ต้องทักแชท ไม่ต้องโอนมัดจำ รอร้านกดยืนยันคิว แล้วชำระเงินวันรับเค้กได้เลย</p>
         </div>
         <div class="cust-card ${formState.customerType==='new'?'active':''}" role="button" tabindex="0" onclick="setCustType('new')">
-          <h4>🆕 ลูกค้าใหม่</h4>
-          <p>กดยืนยันเพื่อรับ <b>รหัสออเดอร์</b> แล้วส่งรหัสพร้อมสลิปมัดจำในแชท Facebook เพจร้าน</p>
+          <h4>🆕 ลูกค้าใหม่ (มัดจำ ${SHOP_INFO.payment.depositPercent}%)</h4>
+          <p>โอนมัดจำ <b>${fmt(calcDeposit(total))} บาท</b> (คงเหลือ ${fmt(total - calcDeposit(total))} บ. จ่ายวันรับเค้ก) แล้วส่งรหัสออเดอร์พร้อมสลิปในแชทเพจ · เลขบัญชีจะขึ้นหลังกดสั่ง</p>
         </div>
       </div>
 

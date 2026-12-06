@@ -4,7 +4,14 @@ const SHOP_INFO = {
   phone: '081-378-6050',
   fbPageUrl: 'https://www.facebook.com/profile.php?id=61552629425846',
   fbMessengerUrl: 'https://m.me/61552629425846',
-  fbPageId: '61552629425846'
+  fbPageId: '61552629425846',
+  // มัดจำลูกค้าใหม่ — เลขบัญชีโชว์เฉพาะหลังกดสั่งแล้ว (หน้าสรุปรหัส) และหน้าเช็กสถานะที่ยัง "รอโอนมัดจำ"
+  payment: {
+    depositPercent: 50,
+    bankName: 'ธนาคารไทยพาณิชย์',
+    accountNo: '235-2-38008-5',
+    accountName: 'ภัททิยา ศักดิ์สงวนมนูญ'
+  }
 };
 
 const GALLERY_PHOTOS = [

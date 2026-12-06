@@ -66,6 +66,19 @@ function legacyCopy(txt) {
   } catch (e) { return false; }
 }
 
+// มัดจำลูกค้าใหม่ (ปัดขึ้นเป็นบาทเต็ม)
+function calcDeposit(total) {
+  const pct = (SHOP_INFO.payment && SHOP_INFO.payment.depositPercent) || 50;
+  return Math.ceil((Number(total) || 0) * (pct / 100));
+}
+
+// ก๊อปปี้เฉพาะตัวเลขบัญชี ไปวางในแอปธนาคาร
+function copyBankAccount() {
+  const acc = (SHOP_INFO.payment && SHOP_INFO.payment.accountNo) || '';
+  const clean = acc.replace(/[^0-9]/g, '') || acc;
+  copyText(clean).then(ok => showToast(ok ? `ก๊อปปี้เลขบัญชี ${acc} แล้ว` : `เลขบัญชี: ${acc}`));
+}
+
 // เบอร์มือถือ/บ้านไทย 9-10 หลัก ขึ้นต้นด้วย 0
 function isValidThaiPhone(p) {
   return /^0\d{8,9}$/.test(String(p || '').replace(/[-\s]/g, ''));

@@ -1,5 +1,7 @@
-// หน้าสรุปรหัสออเดอร์หลังสั่งเสร็จ + ปุ่มก๊อปปี้เข้าแชท Facebook
+// หน้าสรุปรหัสออเดอร์หลังสั่งเสร็จ + เลขบัญชีมัดจำ + ปุ่มก๊อปปี้เข้าแชท Facebook
 function buildOrderSummaryText(o) {
+  const deposit = calcDeposit(o.total);
+  const remain = Math.max(0, (Number(o.total) || 0) - deposit);
   const lines = [
     `🎂 ออเดอร์ร้าน ${SHOP_INFO.name}`,
     `รหัสออเดอร์: ${o.code}`,
@@ -12,17 +14,39 @@ function buildOrderSummaryText(o) {
     ...o.items.map(it => `• ${it.name} (${it.sizeLabel}) x${it.qty} = ${fmt(it.price * it.qty)} บ.`),
     `--------------------`,
     `ยอดรวมทั้งหมด: ${fmt(o.total)} บาท`,
-    o.customerType === 'new' ? `(ลูกค้าใหม่ — แจ้งรหัสออเดอร์และขอเลขบัญชีโอนมัดจำครับ)` : `(ลูกค้าเก่า — ชำระเงินวันรับเค้ก)`
+    o.customerType === 'new'
+      ? `ยอดมัดจำ (${SHOP_INFO.payment.depositPercent}%): ${fmt(deposit)} บาท (คงเหลือวันรับเค้ก ${fmt(remain)} บาท)\n(ลูกค้าใหม่ — แจ้งรหัสออเดอร์และส่งสลิปโอนมัดจำครับ)`
+      : `(ลูกค้าเก่า — ชำระเงินวันรับเค้ก)`
   ].filter(Boolean);
   return lines.join('\n');
 }
 
-function copyOrderSummary() {
-  if (!lastOrder) return;
-  const txt = buildOrderSummaryText(lastOrder);
-  copyText(txt).then(ok => {
+// กล่องยอดมัดจำ + เลขบัญชี (ใช้หน้าสรุปรหัส และหน้าเช็กสถานะที่ยังรอโอนมัดจำ)
+function renderBankBox(total) {
+  const p = SHOP_INFO.payment;
+  const deposit = calcDeposit(total);
+  const remain = Math.max(0, (Number(total) || 0) - deposit);
+  return `
+    <div class="bank-box">
+      <div class="bank-head">💳 ยอดมัดจำที่ต้องโอน (${p.depositPercent}%): <span class="bank-amt">${fmt(deposit)} บาท</span></div>
+      <div class="bank-remain">(คงเหลือชำระวันรับเค้ก: <b>${fmt(remain)} บาท</b>)</div>
+      <div class="bank-acc">
+        <div>🏦 <b>${esc(p.bankName)}</b></div>
+        <div class="bank-row">
+          <span>เลขบัญชี: <b class="bank-no">${esc(p.accountNo)}</b></span>
+          <button type="button" class="btn btn-outline btn-sm" onclick="copyBankAccount()">📋 ก๊อปปี้เลขบัญชี</button>
+        </div>
+        <div>ชื่อบัญชี: <b>${esc(p.accountName)}</b></div>
+      </div>
+    </div>`;
+}
+
+function copyOrderSummary(ord) {
+  const target = ord || lastOrder;
+  if (!target) return;
+  copyText(buildOrderSummaryText(target)).then(ok => {
     if (ok) showToast('ก๊อปปี้รหัสออเดอร์และรายละเอียดแล้ว! เอาไปวางในแชทได้เลยครับ');
-    else alert('เครื่องนี้ก๊อปปี้อัตโนมัติไม่ได้ กรุณาจดรหัสออเดอร์ ' + lastOrder.code + ' แล้วพิมพ์ส่งในแชทครับ');
+    else alert('เครื่องนี้ก๊อปปี้อัตโนมัติไม่ได้ กรุณาจดรหัสออเดอร์ ' + target.code + ' แล้วพิมพ์ส่งในแชทครับ');
   });
 }
 
@@ -40,12 +64,14 @@ function openInExternalBrowser() {
   window.location.href = u.toString();
 }
 
-function openFbChatWithCopy() {
-  if (lastOrder) {
+// ord = ออเดอร์ที่จะก๊อปปี้ (หน้าเช็กสถานะส่งมา) · ไม่ส่ง = ออเดอร์ที่เพิ่งสั่ง
+function openFbChatWithCopy(ord) {
+  const target = ord || lastOrder;
+  if (target) {
     // ก๊อปปี้แบบ sync ก่อนเปิดแชท (บางเบราว์เซอร์ในแอปบล็อกการก๊อปปี้หลังเปิดหน้าใหม่)
-    const ok = legacyCopy(buildOrderSummaryText(lastOrder));
-    if (!ok) copyText(buildOrderSummaryText(lastOrder));
-    showToast('ก๊อปปี้รหัสออเดอร์แล้ว กำลังเปิดแชท Facebook...');
+    const ok = legacyCopy(buildOrderSummaryText(target));
+    if (!ok) copyText(buildOrderSummaryText(target));
+    showToast('ก๊อปปี้รหัสออเดอร์ให้แล้ว เข้าแชทแล้วกด "วาง (Paste)" ส่งพร้อมสลิปได้เลย');
   }
   // หน้าสรุปออเดอร์จะกลับมาได้ เพราะจำรหัสไว้ใน sessionStorage — ดู app.js
   const url = SHOP_INFO.fbMessengerUrl;
@@ -83,10 +109,11 @@ function viewDone() {
 
       ${IS_LINE ? `<div class="notice-box notice-blue" style="text-align:left;margin-top:12px">📱 ถ้าปุ่มเปิดแชท Facebook ไม่เด้งเข้าแอป Messenger ให้กดก๊อปปี้รหัสแล้วเปิด Messenger เองได้เลยครับ</div>` : ''}
       ${isNew ? `
+        ${renderBankBox(o.total)}
         <div class="notice-box notice-blue" style="text-align:left">
-          <b>📌 ขั้นตอนสำหรับลูกค้าใหม่ (ง่ายๆ 2 ขั้นตอน):</b><br>
-          1. กดปุ่ม <b>"ก๊อปปี้รหัส + เปิดแชท Facebook เพจร้าน"</b> ด้านล่าง<br>
-          2. กด <b>วาง (Paste)</b> รหัสออเดอร์ส่งในแชท เพื่อรับเลขบัญชีและส่งสลิปมัดจำ เมื่อร้านตรวจสอบแล้วจะกดยืนยันคิวให้ทันทีครับ
+          <b>📌 ขั้นตอนยืนยันคิว (ง่ายๆ 2 ขั้นตอน):</b><br>
+          1. โอนมัดจำ <b>${fmt(calcDeposit(o.total))} บาท</b> ตามเลขบัญชีด้านบน<br>
+          2. กดปุ่มสีฟ้าด้านล่างเพื่อ <b>ก๊อปปี้รหัส + เปิดแชทเพจ</b> แล้วกด <b>วาง (Paste)</b> ส่งพร้อมรูปสลิปในแชท เมื่อร้านตรวจสอบแล้วจะกดยืนยันคิวให้ทันทีครับ
         </div>
         <div style="display:flex;flex-direction:column;gap:10px;margin-top:16px">
           <button type="button" class="btn btn-fb" style="width:100%;padding:16px;font-size:19px" onclick="openFbChatWithCopy()">

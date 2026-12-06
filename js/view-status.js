@@ -37,11 +37,26 @@ function clearStatusSearch() {
   render();
 }
 
+function findOrderByCode(code) {
+  const fromCloud = (statusCloudResults || []).find(x => x.code === code);
+  if (fromCloud) return fromCloud;
+  return loadLocalOrders().find(x => x.code === code) || null;
+}
+
+function copyAndOpenFbChatFromStatus(code) {
+  const ord = findOrderByCode(code);
+  if (ord) return openFbChatWithCopy(ord);
+  legacyCopy(code);
+  openFbChatWithCopy();
+}
+
 function renderStatusCards(list) {
   if (!list || !list.length) {
     return `<div class="card" style="text-align:center;color:var(--muted)">ไม่พบออเดอร์ที่ค้นหา กรุณาตรวจสอบรหัสออเดอร์อีกครั้งครับ</div>`;
   }
-  return list.map(o => `
+  return list.map(o => {
+    const needDeposit = o.customerType === 'new' && String(o.status).includes('มัดจำ');
+    return `
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
         <b style="font-size:20px;color:var(--primary-dark)">${esc(o.code)}</b>
@@ -53,12 +68,19 @@ function renderStatusCards(list) {
       <div style="font-size:15.5px">
         ${(o.items || []).map(it => `• ${esc(it.name)} (${esc(it.sizeLabel)}) × ${it.qty}`).join('<br>')}
       </div>
-      <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-        <b style="color:var(--primary-dark)">ยอดรวม: ${fmt(o.total)} บาท</b>
-        ${o.customerType === 'new' && String(o.status).includes('มัดจำ') ? `
-          <a class="btn btn-fb btn-sm" href="${SHOP_INFO.fbMessengerUrl}" target="_blank" rel="noopener">💬 ส่งสลิปมัดจำในแชทเพจ</a>
-        ` : ''}
+      <div style="margin-top:10px;font-weight:800;color:var(--primary-dark);font-size:17px">
+        ยอดรวมทั้งหมด: ${fmt(o.total)} บาท
       </div>
+      ${needDeposit ? `
+        ${renderBankBox(o.total)}
+        <div style="font-size:14px;color:var(--muted);margin-bottom:8px">
+          📌 กดปุ่มด้านล่างเพื่อ <b>ก๊อปปี้รหัสออเดอร์อัตโนมัติ</b> จากนั้นเข้าแชทแล้วกด <b>วาง (Paste)</b> ส่งพร้อมรูปสลิปได้เลยครับ
+        </div>
+        <button type="button" class="btn btn-fb" style="width:100%" onclick="copyAndOpenFbChatFromStatus('${esc(o.code)}')">
+          💬 ก๊อปปี้รหัส ${esc(o.code)} + เปิดแชทส่งสลิป
+        </button>
+      ` : ''}
     </div>
-  `).join('');
+  `;
+  }).join('');
 }

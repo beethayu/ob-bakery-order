@@ -413,3 +413,13 @@
     .order-code { font-size: 26px; }
     .floating-inner .btn { padding: 12px 16px !important; font-size: 16.5px; }
   }
+
+  /* กล่องยอดมัดจำ + เลขบัญชี */
+  .bank-box { text-align: left; background: #FFF7ED; border: 2px solid #FDBA74; border-radius: 14px; padding: 16px; margin: 14px 0; }
+  .bank-head { font-size: 18px; font-weight: 800; color: #9A3412; margin-bottom: 6px; }
+  .bank-amt { display: block; font-size: 26px; color: #DC2626; margin-top: 2px; }
+  .bank-remain { font-size: 15px; color: #7C2D12; margin-bottom: 10px; }
+  .bank-acc { background: #fff; border: 1px solid #FED7AA; border-radius: 10px; padding: 12px 14px; font-size: 16px; }
+  .bank-row { margin: 4px 0; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+  .bank-no { font-size: 20px; color: var(--primary-dark); letter-spacing: 0.5px; }
+  .bank-row .btn { min-height: 44px; }

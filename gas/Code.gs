@@ -85,6 +85,11 @@ function orderText_(o) {
     ...(o.items || []).map(it => '• ' + it.name + ' (' + it.sizeLabel + ') ×' + it.qty),
     '──────────',
     '💰 ค่าเค้ก ' + fmt_(o.total) + ' บ.' + (isDeliv ? (d.fee ? ' + ค่าส่ง ' + fmt_(d.fee) + ' บ.' : ' · ส่งฟรี') : ''),
+    (function () {
+      const fee = isDeliv ? Number(d.fee) || 0 : 0, total = Number(o.total) || 0;
+      const dep = o.customerType === 'regular' ? 0 : Math.ceil(total * 0.5);
+      return (dep ? '💳 มัดจำ 50%: ' + fmt_(dep) + ' บ. · ' : '') + '💵 เก็บหน้างาน ' + fmt_(total - dep + fee) + ' บ.';
+    })(),
     o.topper ? '🏷️ ' + o.topper : '',
     o.note ? '📝 ' + o.note : ''
   ].filter(Boolean);

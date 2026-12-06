@@ -130,3 +130,26 @@ async function loadBoard() {
   statusBoardLoading = false;
   if (currentTab === 'status') render();
 }
+
+// ---- วันที่ปิดรับออเดอร์ (คิวเต็ม) · ร้านตั้งในหลังบ้าน → Firestore shopConfig/schedule { closedDates: ['YYYY-MM-DD'] } ----
+let closedDates = [];
+async function loadClosedDates() {
+  if (!firebaseReady || !db) return;
+  try {
+    const s = await db.collection('shopConfig').doc('schedule').get();
+    const today = getMinDateStr(); // ก่อนวันนี้+2 สั่งไม่ได้อยู่แล้ว ไม่ต้องโชว์
+    closedDates = ((s.exists && s.data().closedDates) || []).filter(d => typeof d === 'string' && d >= today).sort();
+    if (currentTab === 'checkout') { updateDateWarn(); const l = document.getElementById('closedList'); if (l) l.outerHTML = closedListHtml(); }
+  } catch (e) { console.warn('closedDates', e); }
+}
+function isClosedDate(d) { return closedDates.indexOf(d) >= 0; }
+function closedListHtml() {
+  return closedDates.length
+    ? `<div id="closedList" class="field-hint">📅 วันที่คิวเต็ม (ปิดรับ): ${closedDates.map(d => formatThaiDate(d)).join(' · ')}</div>`
+    : '<div id="closedList"></div>';
+}
+function updateDateWarn() {
+  const el = document.getElementById('fDateWarn');
+  const d = (document.getElementById('fDate') || {}).value || formState.pickupDate;
+  if (el) el.innerHTML = isClosedDate(d) ? `<div class="notice-box notice-amber" style="margin-top:8px">⛔ ขออภัย วันที่ ${formatThaiDate(d)} คิวอบเต็มแล้ว กรุณาเลือกวันอื่นครับ</div>` : '';
+}

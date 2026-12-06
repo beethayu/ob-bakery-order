@@ -13,6 +13,7 @@ function showTab(t) {
 function goToCheckout() {
   if (cart.length === 0) return showToast('กรุณาเลือกเค้กลงตะกร้าก่อนนะครับ');
   currentTab = 'checkout';
+  loadClosedDates();
   render();
   window.scrollTo(0, 0);
 }
@@ -53,3 +54,4 @@ function render() {
 })();
 
 render();
+loadClosedDates();

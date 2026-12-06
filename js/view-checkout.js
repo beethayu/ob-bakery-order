@@ -47,7 +47,9 @@ function viewCheckout() {
       <div class="form-row">
         <div>
           <label class="field-lbl">${isDeliv ? 'วันที่ต้องการให้ส่งเค้ก *' : 'วันที่ต้องการรับเค้ก *'}</label>
-          <input type="date" id="fDate" min="${minDate}" value="${formState.pickupDate < minDate ? minDate : formState.pickupDate}" onchange="formState.pickupDate=this.value">
+          <input type="date" id="fDate" min="${minDate}" value="${formState.pickupDate < minDate ? minDate : formState.pickupDate}" onchange="formState.pickupDate=this.value;updateDateWarn()">
+          ${closedListHtml()}
+          <div id="fDateWarn">${isClosedDate(formState.pickupDate) ? `<div class="notice-box notice-amber" style="margin-top:8px">⛔ ขออภัย วันที่ ${formatThaiDate(formState.pickupDate)} คิวอบเต็มแล้ว กรุณาเลือกวันอื่นครับ</div>` : ""}</div>
         </div>
         <div ${isDeliv ? 'hidden' : ''}>
           <label class="field-lbl">เวลารับเค้กโดยประมาณ *</label>
@@ -183,6 +185,7 @@ async function submitOrder() {
   const phoneVal = document.getElementById('fPhone').value.trim();
   const fbVal = document.getElementById('fFb').value.trim();
 
+  if (isClosedDate(dateVal)) return alert(`ขออภัย วันที่ ${formatThaiDate(dateVal)} คิวอบเต็มแล้ว กรุณาเลือกวันอื่นครับ`);
   if (!dateVal || dateVal < minDate) {
     return alert(`กรุณาเลือกวันรับเค้กล่วงหน้าอย่างน้อย 2 วัน (ตั้งแต่ ${formatThaiDate(minDate)} เป็นต้นไป) ครับ`);
   }

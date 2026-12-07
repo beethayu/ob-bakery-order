@@ -6,7 +6,7 @@ function viewCheckout() {
   const dv = calcDeliveryFee(formState.deliveryMethod, formState.deliveryZone, total);
   const isDeliv = formState.deliveryMethod === 'delivery';
 
-  return `
+  return `<div class="co">
     <div style="margin-bottom:14px">
       <button class="btn btn-outline btn-sm" onclick="showTab('shop')">← กลับไปเลือกเค้กเพิ่ม</button>
     </div>
@@ -86,7 +86,7 @@ function viewCheckout() {
           ? `<div class="notice-box notice-green" style="margin-top:10px">🎉 ยอดสั่งครบ ได้ส่งฟรีในโซนนี้</div>`
           : (dv.remainingForFree > 0 ? `<div class="notice-box notice-amber" style="margin-top:10px">สั่งเพิ่มอีก <b>${fmt(dv.remainingForFree)} บาท</b> รับสิทธิ์ส่งฟรี</div>` : '')}
         <label class="field-lbl" style="margin-top:14px">เลือกรอบเวลาจัดส่ง *</label>
-        <div class="cust-type-grid">
+        <div class="cust-type-grid co-slots">
           ${DELIVERY_CONFIG.timeSlots.map(s => `
             <div class="cust-card ${formState.deliverySlot===s.id?'active':''}" role="button" tabindex="0" onclick="setDeliverySlot('${s.id}')">
               <h4>${esc(s.label)}</h4>
@@ -97,9 +97,9 @@ function viewCheckout() {
         <textarea id="fAddr" rows="2" maxlength="300" placeholder="เช่น บ้านเลขที่ หมู่บ้าน ซอย หรือจุดสังเกตใกล้เคียง" oninput="formState.deliveryAddress=this.value">${esc(formState.deliveryAddress)}</textarea>
         <label class="field-lbl" style="margin-top:10px">ลิงก์ปักหมุด Google Maps (ถ้ามี)</label>
         <input type="url" id="fMap" maxlength="300" style="min-height:44px" value="${esc(formState.deliveryMap)}" placeholder="วางลิงก์จาก Google Maps เพื่อความแม่นยำ" oninput="formState.deliveryMap=this.value">
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-          <button type="button" class="btn btn-outline btn-sm" style="width:auto;min-height:44px" onclick="useMyLocation()">📍 ใช้พิกัดตำแหน่งตอนนี้</button>
-          <a class="btn btn-outline btn-sm" style="width:auto;min-height:44px;display:inline-flex;align-items:center" href="https://maps.google.com" target="_blank" rel="noopener">🗺️ เปิด Google Maps</a>
+        <div class="co-grid2 co-mapbtns">
+          <button type="button" class="btn btn-outline btn-sm" onclick="useMyLocation()">📍 ใช้ตำแหน่งตอนนี้</button>
+          <a class="btn btn-outline btn-sm" href="https://maps.google.com" target="_blank" rel="noopener">🗺️ เปิดแผนที่</a>
         </div>
         ${/^https?:\/\//i.test(formState.deliveryMap) ? `<div class="field-hint"><a href="${esc(formState.deliveryMap)}" target="_blank" rel="noopener">🔎 เปิดดูหมุด</a> เช็กว่าตรงบ้านไหม</div>` : ""}
       ` : ''}
@@ -135,11 +135,11 @@ function viewCheckout() {
         </div>
       </div>
 
-      <button type="button" class="btn btn-green" style="width:100%;padding:16px;font-size:20px" ${isSubmitting ? 'disabled' : ''} onclick="submitOrder()">
+      <button type="button" class="btn btn-green co-submit" ${isSubmitting ? 'disabled' : ''} onclick="submitOrder()">
         ${isSubmitting ? '⏳ กำลังส่งออเดอร์เข้าระบบร้าน...' : `✅ ยืนยันการสั่งจองเค้ก (${fmt(total + dv.fee)} บาท${dv.fee ? ' รวมค่าส่ง' : ''})`}
       </button>
     </div>
-  `;
+  </div>`;
 }
 
 function changeCartQty(idx, delta) {

@@ -191,8 +191,10 @@ function checkDist_(prm) {
   try {
     let ll = null;
     if (prm.lat && prm.lng) ll = validLL_(Number(prm.lat), Number(prm.lng));
-    else if (prm.url) ll = resolveMapLink_(String(prm.url).trim().slice(0, 500));
-    if (!ll) return { ok: false, error: 'no coords' };
+    const trace = [];
+    // ?debug=1 → ส่งเส้นทาง redirect กลับมาด้วย (ไว้ตรวจลิงก์ที่แกะไม่ออก)
+    if (!ll && prm.url) ll = resolveMapLink_(String(prm.url).trim().slice(0, 500), trace);
+    if (!ll) return prm.debug ? { ok: false, error: 'no coords', trace: trace } : { ok: false, error: 'no coords' };
     const key = 'dist_' + ll.lat.toFixed(5) + '_' + ll.lng.toFixed(5);
     const cache = CacheService.getScriptCache();
     const hit = cache.get(key);
@@ -221,25 +223,39 @@ const MAP_HOST_RE_ = /^https?:\/\/(maps\.app\.goo\.gl|goo\.gl|(www\.|maps\.)?goo
 
 // ดึงพิกัดจากข้อความลิงก์: !3d..!4d.. (ตำแหน่งหมุดจริง) > @lat,lng > q=/ll=/query=/destination=lat,lng
 function llFromText_(t) {
-  t = decodeURIComponent(String(t || '').replace(/\+/g, ' '));
-  let m = t.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+  t = String(t || '').replace(/\+/g, ' ');
+  try { t = decodeURIComponent(t); } catch (e) {}
+  let m = t.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/); // ตำแหน่งหมุดจริง
   if (m) return validLL_(Number(m[1]), Number(m[2]));
-  m = t.match(/@(-?\d+\.\d+),\s*(-?\d+\.\d+)/);
+  // หมุดที่แชร์จากมือถือ ("Dropped pin") → /maps/search/14.004500,+99.988000 · /maps/place/lat,lng · /maps/dir/.../lat,lng
+  m = t.match(/\/maps\/(?:search|place|dir(?:\/[^/?@]*)*?)\/(-?\d+\.\d+)[\s+]*,[\s+]*(-?\d+\.\d+)/);
   if (m) return validLL_(Number(m[1]), Number(m[2]));
-  m = t.match(/[?&](?:q|ll|query|destination|daddr|center)=(?:loc:)?\s*(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/);
+  m = t.match(/[?&](?:q|ll|query|destination|daddr|center)=(?:loc:)?[\s+]*(-?\d+\.\d+)[\s+]*,[\s+]*(-?\d+\.\d+)/);
+  if (m) return validLL_(Number(m[1]), Number(m[2]));
+  m = t.match(/@(-?\d+\.\d+),\s*(-?\d+\.\d+)/); // กึ่งกลางแผนที่ (ใช้เมื่อไม่มีแบบอื่น)
   if (m) return validLL_(Number(m[1]), Number(m[2]));
   return null;
 }
 
+// หาในเนื้อหน้าเว็บ Google Maps: [[[ระยะ,lng,lat]] (APP_INITIALIZATION_STATE) หรือพิกัดในลิงก์ที่ฝังในหน้า
+function llFromBody_(b) {
+  const ll = llFromText_(b);
+  if (ll) return ll;
+  const m = String(b).match(/\[\[\[\d+(?:\.\d+)?,(-?\d+\.\d+),(-?\d+\.\d+)\]/);
+  return m ? validLL_(Number(m[2]), Number(m[1])) : null;
+}
+
 // ลิงก์สั้น → ไล่ header Location สูงสุด 5 ครั้ง · ถ้าไม่มีพิกัดในลิงก์ ลองหาในหน้าเว็บ แล้วสุดท้ายแปลงชื่อสถานที่ (q=) เป็นพิกัด
-function resolveMapLink_(url) {
+function resolveMapLink_(url, trace) {
   if (!MAP_HOST_RE_.test(url)) return null;
   let cur = url, ll = llFromText_(cur), body = '';
+  trace = trace || [];
   for (let i = 0; i < 5 && !ll; i++) {
     const r = UrlFetchApp.fetch(cur, { followRedirects: false, muteHttpExceptions: true });
     const code = r.getResponseCode();
     const h = r.getAllHeaders();
     const loc = h.Location || h.location;
+    trace.push(code + ' ' + String(loc || cur).slice(0, 300));
     if (code >= 300 && code < 400 && loc) {
       cur = String(loc);
       if (!MAP_HOST_RE_.test(cur) && !/^https?:\/\/consent\.google\./i.test(cur)) return null;
@@ -252,7 +268,7 @@ function resolveMapLink_(url) {
     if (code === 200) body = r.getContentText().slice(0, 300000);
     break;
   }
-  if (!ll && body) ll = llFromText_(body);
+  if (!ll && body) ll = llFromBody_(body);
   if (!ll) {
     const q = cur.match(/[?&]q=([^&]+)/) || cur.match(/\/maps\/place\/([^/@?]+)/);
     if (q) {

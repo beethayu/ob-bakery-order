@@ -423,9 +423,12 @@ function scheduleDistCheck() {
 
 // พิกัดในลิงก์ (ถ้ามี) → ส่งเป็น lat/lng (เร็วกว่า) · ไม่มี (เช่นลิงก์สั้น maps.app.goo.gl) → ส่งลิงก์ให้สคริปต์ไล่หาเอง
 function coordsInLink(t) {
+  t = String(t || '').replace(/\+/g, ' ');
   try { t = decodeURIComponent(t); } catch (e) {}
-  const m = t.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) || t.match(/@(-?\d+\.\d+),\s*(-?\d+\.\d+)/) ||
-    t.match(/[?&](?:q|ll|query|destination|daddr)=(?:loc:)?\s*(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/);
+  const m = t.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) ||
+    t.match(/\/maps\/(?:search|place|dir(?:\/[^/?@]*)*?)\/(-?\d+\.\d+)[\s+]*,[\s+]*(-?\d+\.\d+)/) ||
+    t.match(/[?&](?:q|ll|query|destination|daddr)=(?:loc:)?[\s+]*(-?\d+\.\d+)[\s+]*,[\s+]*(-?\d+\.\d+)/) ||
+    t.match(/@(-?\d+\.\d+),\s*(-?\d+\.\d+)/);
   return m ? { lat: m[1], lng: m[2] } : null;
 }
 

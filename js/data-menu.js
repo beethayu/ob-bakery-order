@@ -150,10 +150,22 @@ const MENU_ITEMS = [
   }
 ];
 
-// ของเสริมหน้าตะกร้า (ไม่บังคับ) — ราคาร่างไว้ก่อน แก้ที่นี่ที่เดียว · ไม่นับเข้าคิวผลิตเค้ก
+// ===== ของแถม + ของเสริม หน้าตะกร้า (ไม่นับเข้าคิวผลิตเค้ก) · แก้ราคา/ชื่อ/รูปที่นี่ที่เดียว =====
+// ของแถม: ฟรีตามจำนวน "เค้กปอนด์" ในตะกร้า (ไม่นับกล้วยหอม/ปุยฝ้าย) · เกินโควต้าคิดชิ้นละ ADDON_EXTRA_PRICE
+// pool = กลุ่มโควต้า: ป้ายปักทุกแบบใช้โควต้าร่วมกัน (topper) · เทียนกล่องเล็กโควต้าแยก (candle)
+const ADDON_EXTRA_PRICE = 10;
+const FREE_ADDONS = [
+  { id: 'topper_hny_th_white', pool: 'topper', short: 'ป้าย HNY ไทย-ขาว', name: 'ป้ายสวัสดีปีใหม่ (ไทย) สีขาว', emoji: '🎊', imgs: ['images/addons/topper-hny-th-white.jpg'] },
+  { id: 'topper_hny_th_gold', pool: 'topper', short: 'ป้าย HNY ไทย-ทอง', name: 'ป้ายสวัสดีปีใหม่ (ไทย) สีทอง', emoji: '🎊', imgs: ['images/addons/topper-hny-th-gold.jpg'] },
+  { id: 'topper_hny_en_white', pool: 'topper', short: 'ป้าย HNY อังกฤษ-ขาว', name: 'ป้าย Happy New Year สีขาว', emoji: '🎊', imgs: ['images/addons/topper-hny-en-white.jpg'] },
+  { id: 'topper_hny_en_gold', pool: 'topper', short: 'ป้าย HNY อังกฤษ-ทอง', name: 'ป้าย Happy New Year สีทอง', emoji: '🎊', imgs: ['images/addons/topper-hny-en-gold.jpg'] },
+  { id: 'topper_hbd_white_caps', pool: 'topper', short: 'ป้าย HBD ขาว-พิมพ์ใหญ่', name: 'ป้าย Happy Birthday ขาว ตัวพิมพ์ใหญ่', emoji: '🎂', imgs: ['images/addons/topper-hbd-white-caps.jpg'] },
+  { id: 'topper_hbd_white_mix', pool: 'topper', short: 'ป้าย HBD ขาว-ตัวเขียน', name: 'ป้าย Happy Birthday ขาว ตัวเขียน', emoji: '🎂', imgs: ['images/addons/topper-hbd-white-mix.jpg'] },
+  { id: 'candle_small', pool: 'candle', short: 'เทียนวันเกิดกล่องเล็ก', name: 'เทียนวันเกิดกล่องเล็ก', emoji: '🕯️', imgs: ['images/addons/candle-small.jpg'] }
+];
+// ของเสริม: จ่ายเพิ่มตามราคา · needDigits = ต้องกรอกตัวเลขเทียน
 const ADDON_ITEMS = [
-  { id: 'addon_num_candle', name: 'เทียนตัวเลข', price: 20, emoji: '🕯️' },
-  { id: 'addon_spiral_candle', name: 'เทียนเกลียวสีทอง', price: 15, emoji: '✨' },
-  { id: 'addon_card', name: 'การ์ดอวยพร', price: 10, emoji: '💌' },
-  { id: 'addon_icepack', name: 'เจลเย็น (สำหรับเดินทางไกล)', price: 15, emoji: '❄️' }
+  { id: 'plate_set', short: 'ชุดจานกระดาษ', name: 'ชุดจานกระดาษ (จาน 5 + ช้อน 5 + มีดตัดเค้ก 1)', price: 15, unit: 'ชุด', emoji: '🍽️', imgs: ['images/addons/plate-set.jpg'] },
+  { id: 'candle_number', short: 'เทียนตัวเลขทอง', name: 'เทียนตัวเลขสีทอง', price: 20, unit: 'ตัว', emoji: '🔢', needDigits: true, imgs: ['images/addons/candle-number-all.jpg', 'images/addons/candle-number-size.jpg'] },
+  { id: 'candle_spiral', short: 'เทียนเกลียวทอง', name: 'เทียนเกลียวทอง (6 แท่ง)', price: 15, unit: 'ชุด', emoji: '✨', imgs: ['images/addons/candle-spiral.jpg'] }
 ];

@@ -26,7 +26,8 @@ let formState = {
   deliverySlot: DELIVERY_CONFIG.timeSlots[0].id,
   deliveryAddress: '',
   deliveryMap: '',
-  addons: {} // id -> จำนวน (ของเสริม ADDON_ITEMS)
+  addons: {}, // id -> จำนวน (ของแถม FREE_ADDONS + ของเสริม ADDON_ITEMS · ดู addons.js)
+  candleDigits: '' // ตัวเลขบนเทียนตัวเลข
 };
 
 // จำ ชื่อ + เบอร์ + ชื่อเฟซ ของลูกค้าไว้ในเครื่องเขาเอง (สั่งรอบหน้าไม่ต้องพิมพ์ใหม่)

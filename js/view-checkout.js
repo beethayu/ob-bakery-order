@@ -30,28 +30,18 @@ function viewCheckout() {
         </div>
       `).join('')}
       <div style="display:flex;justify-content:space-between;align-items:center;padding-top:14px;font-size:21px;font-weight:800;color:var(--primary-dark)">
-        <span>${addonSum ? 'ยอดรวมค่าเค้ก + ของเสริม' : 'ยอดรวมค่าเค้ก'}</span>
+        <span>${addonSum ? 'ยอดรวม (เค้ก + ของแถม/เสริม)' : 'ยอดรวมค่าเค้ก'}</span>
         <span>${fmt(total)} บาท</span>
       </div>
-      ${addonSum ? `<div style="display:flex;justify-content:space-between;padding-top:4px;font-size:15.5px;color:var(--muted)"><span>(รวมของเสริม)</span><span>${fmt(addonSum)} บาท</span></div>` : ''}
+      ${addonSum ? `<div style="display:flex;justify-content:space-between;padding-top:4px;font-size:15.5px;color:var(--muted)"><span>(รวมของแถมส่วนเกิน/ของเสริม)</span><span>${fmt(addonSum)} บาท</span></div>` : ''}
+      ${selectedAddons().length ? `<div class="ad-cart-sum">${addonSummaryHtml(selectedAddons())}</div>` : ''}
       ${isDeliv ? `<div style="display:flex;justify-content:space-between;padding-top:6px;font-size:17px;color:var(--muted)">
         <span>ค่าจัดส่ง (ชำระวันส่งของ)</span>
         <span>${dv.fee ? fmt(dv.fee) + ' บาท' : 'ส่งฟรี'}</span>
       </div>` : ''}
     </div>
 
-    <div class="card">
-      <h3 style="margin:0 0 4px;color:var(--primary-dark)">🎁 เพิ่มของตกแต่ง / อุปกรณ์เสริม (ไม่บังคับ)</h3>
-      ${ADDON_ITEMS.map(a => { const q = formState.addons[a.id] || 0; return `
-        <div class="addon-row">
-          <div><b style="font-size:17px">${a.emoji} ${esc(a.name)}</b><div style="color:var(--muted);font-size:15px">ชิ้นละ ${fmt(a.price)} บาท</div></div>
-          <div class="qty-ctrl">
-            <button type="button" class="qty-btn" aria-label="ลด" onclick="changeAddon('${a.id}', -1)">−</button>
-            <b style="font-size:19px;min-width:24px;text-align:center">${q}</b>
-            <button type="button" class="qty-btn" aria-label="เพิ่ม" onclick="changeAddon('${a.id}', 1)">+</button>
-          </div>
-        </div>`; }).join('')}
-    </div>
+    ${addonPickerHtml()}
 
     <div class="card">
       <h2 style="margin:0 0 12px;color:var(--primary-dark)">📅 2. เลือกวัน-เวลารับเค้ก และกรอกข้อมูลผู้สั่ง</h2>
@@ -80,14 +70,7 @@ function viewCheckout() {
       <div class="form-row">
         <div>
           <label class="field-lbl">ป้ายแต่งหน้าเค้ก</label>
-          <select id="fTopper" onchange="formState.topper=this.value">
-            ${[
-              'ป้ายสวัสดีปีใหม่ / Happy New Year',
-              'ป้ายวันเกิด / Happy Birthday',
-              'ไม่ใส่ป้าย',
-              'ระบุข้อความพิเศษในช่องหมายเหตุ'
-            ].map(tp => `<option value="${tp}" ${formState.topper===tp?'selected':''}>${tp}</option>`).join('')}
-          </select>
+          <div class="ad-topper-note">${topperSummary() === 'ไม่ใส่ป้าย' ? '🏷️ ยังไม่ได้เลือกป้าย — เลือกได้ในกล่อง <b>ของแถมฟรี</b> ด้านบน (ไม่เลือก = ไม่ใส่ป้าย)' : '🏷️ ' + esc(topperSummary())}</div>
         </div>
         <div>
           <label class="field-lbl">หมายเหตุเพิ่มเติม (ถ้ามี)</label>
@@ -195,12 +178,14 @@ async function submitOrder() {
   const minDate = getMinDateStr();
   const dateVal = document.getElementById('fDate').value;
   const timeVal = document.getElementById('fTime').value;
-  const topperVal = document.getElementById('fTopper').value;
+  const topperVal = topperSummary();
   const noteVal = document.getElementById('fNote').value.trim();
   const nameVal = document.getElementById('fName').value.trim();
   const phoneVal = document.getElementById('fPhone').value.trim();
   const fbVal = document.getElementById('fFb').value.trim();
 
+  const adErr = addonValidateMsg();
+  if (adErr) { alert(adErr); const f = document.getElementById('fCandleDigits'); if (f) f.focus(); return; }
   const qErr = quotaBlockMsg(dateVal);
   if (qErr) return alert(qErr);
   if (isClosedDate(dateVal)) return alert(`ขออภัย วันที่ ${formatThaiDate(dateVal)} คิวอบเต็มแล้ว กรุณาเลือกวันอื่นครับ`);
@@ -274,6 +259,7 @@ async function submitOrder() {
   try { sessionStorage.setItem('ob_last_order_code', ord.code); } catch (e) {}
   cart = [];
   formState.addons = {};
+  formState.candleDigits = '';
   currentTab = 'done';
   listenOrderLive(code);
   render();
@@ -307,15 +293,4 @@ function useMyLocation() {
     const a = document.getElementById('fAddr'); if (a) formState.deliveryAddress = a.value;
     render();
   }, fail, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
-}
-
-// ---- ของเสริม (ไม่นับเข้าคิวผลิต · รวมในยอด total และคิดมัดจำด้วย) ----
-function selectedAddons() {
-  return ADDON_ITEMS.filter(a => (formState.addons[a.id] || 0) > 0).map(a => ({ id: a.id, name: a.name, price: a.price, qty: formState.addons[a.id] }));
-}
-function addonTotal() { return selectedAddons().reduce((s, a) => s + a.price * a.qty, 0); }
-function cartGoodsTotal() { return cart.reduce((s, c) => s + c.price * c.qty, 0) + addonTotal(); }
-function changeAddon(id, d) {
-  formState.addons[id] = Math.max(0, Math.min(20, (formState.addons[id] || 0) + d));
-  render();
 }

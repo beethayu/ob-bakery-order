@@ -19,8 +19,8 @@ function buildOrderSummaryText(o) {
     dv && dv.mapLink ? `แผนที่: ${dv.mapLink}` : null,
     '',
     ...o.items.map(it => `• ${it.name} ${sizeText(it.sizeLabel)} × ${it.qty} = ${fmt(it.price * it.qty)} บ.`),
-    ...(o.addons || []).map(a => `• ${a.name} × ${a.qty} = ${fmt(a.price * a.qty)} บ.`),
-    `ป้ายหน้าเค้ก: ${o.topper}`,
+    ...addonSummaryText(o.addons),
+    hasTopperAddon(o) ? null : `ป้ายหน้าเค้ก: ${o.topper}`,
     o.note ? `หมายเหตุ: ${o.note}` : null,
     '',
     dv ? `ค่าเค้ก: ${fmt(o.total)} บาท` : `ยอดรวม: ${fmt(o.total)} บาท`,
@@ -153,11 +153,11 @@ function viewDone() {
           ${dv
             ? `• จัดส่ง: <b>${formatThaiDate(o.pickupDate)} ${esc(dv.slotLabel)}</b> · ${esc(dv.zoneName)}<br>• ที่อยู่: ${esc(dv.address)}<br>`
             : `• วันรับเค้ก: <b>${formatThaiDate(o.pickupDate)} เวลา ${o.pickupTime} น.</b><br>`}
-          • ป้ายหน้าเค้ก: ${esc(o.topper)}<br>
+          ${hasTopperAddon(o) ? '' : `• ป้ายหน้าเค้ก: ${esc(o.topper)}<br>`}
           ${o.note ? `• หมายเหตุ: ${esc(o.note)}<br>` : ''}
           <hr>
           ${o.items.map(it => `• ${esc(it.name)} ${esc(sizeText(it.sizeLabel))} × ${it.qty} = <b>${fmt(it.price * it.qty)} บ.</b>`).join('<br>')}
-          ${(o.addons || []).map(a => `<br>• ${esc(a.name)} × ${a.qty} = <b>${fmt(a.price * a.qty)} บ.</b>`).join('')}
+          ${addonSummaryHtml(o.addons)}
           ${dv ? `<br>• ค่าจัดส่ง: <b>${dv.fee ? fmt(dv.fee) + ' บ.' : 'ส่งฟรี'}</b> (ชำระวันส่งของ)` : ''}
         </div>
       </details>

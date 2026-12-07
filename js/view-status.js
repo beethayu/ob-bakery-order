@@ -68,7 +68,7 @@ function renderStatusCards(list) {
         ผู้สั่ง: <b>${esc(o.name)}</b> (${o.customerType==='regular'?'⭐ ลูกค้าเก่า':'🆕 ลูกค้าใหม่'}) • รับเค้กวันที่ <b>${formatThaiDate(o.pickupDate)} เวลา ${o.pickupTime} น.</b>
       </div>
       <div style="font-size:15.5px">
-        ${(o.items || []).map(it => `• ${esc(it.name)} ${esc(sizeText(it.sizeLabel))} × ${it.qty}`).join('<br>')}${(o.addons || []).map(a => `<br>• ${esc(a.name)} × ${a.qty}`).join('')}
+        ${(o.items || []).map(it => `• ${esc(it.name)} ${esc(sizeText(it.sizeLabel))} × ${it.qty}`).join('<br>')}${addonSummaryHtml(o.addons)}
       </div>
       <div style="margin-top:10px;font-weight:800;color:var(--primary-dark);font-size:17px">
         ยอดรวมทั้งหมด: ${fmt(o.total)} บาท

@@ -71,6 +71,16 @@ function thDate_(s) {
   return (+m[3]) + ' ' + mo + ' ' + String(+m[1] + 543).slice(2);
 }
 
+// ของแถม/ของเสริม: ออเดอร์ใหม่มี kind 'free'|'paid' · ออเดอร์เก่าไม่มี kind = ของเสริม
+function addonLines_(list) {
+  const all = list || [];
+  const amt = a => a.amount != null ? Number(a.amount) || 0 : (Number(a.price) || 0) * (Number(a.qty) || 0);
+  const free = all.filter(a => a.kind === 'free'), paid = all.filter(a => a.kind !== 'free');
+  const fl = a => { const ex = Number(a.extraQty) || 0; return '• ' + a.name + ' × ' + a.qty + (!ex ? ' (ฟรี)' : a.freeQty ? ' (ฟรี ' + a.freeQty + ', เพิ่ม ' + ex + ' = +' + fmt_(amt(a)) + ' บ.)' : ' (+' + fmt_(amt(a)) + ' บ.)'); };
+  const pl = a => '• ' + a.name + (a.digits ? ' เลข "' + a.digits + '"' : '') + ' × ' + a.qty + ' = ' + fmt_(amt(a)) + ' บ.';
+  return [].concat(free.length ? ['🎁 ของแถม:'].concat(free.map(fl)) : [], paid.length ? ['🛍️ ของเสริม:'].concat(paid.map(pl)) : []);
+}
+
 function orderText_(o) {
   const d = o.delivery || {};
   const isDeliv = d.method === 'delivery';
@@ -90,11 +100,11 @@ function orderText_(o) {
     isDeliv && d.mapLink ? '🗺️ ' + d.mapLink : null,
     '',
     ...(o.items || []).map(it => '• ' + it.name + ' ' + sizeText_(it.sizeLabel) + ' × ' + it.qty),
-    ...(o.addons || []).map(x => '🎁 ' + x.name + ' × ' + x.qty),
-    o.topper ? '🏷️ ' + o.topper : null,
+    ...addonLines_(o.addons),
+    o.topper && !(o.addons || []).some(a => a.kind === 'free' && String(a.id).indexOf('topper_') === 0) ? '🏷️ ' + o.topper : null,
     o.note ? '📝 ' + o.note : null,
     '',
-    ((o.addons || []).length ? '💰 ค่าเค้ก+ของเสริม ' : '💰 ค่าเค้ก ') + fmt_(total) + ' บ.' + (isDeliv ? (fee ? ' + ค่าส่ง ' + fmt_(fee) + ' บ.' : ' · ส่งฟรี') : ''),
+    ((o.addons || []).length ? '💰 ค่าเค้ก+ของแถม/เสริม ' : '💰 ค่าเค้ก ') + fmt_(total) + ' บ.' + (isDeliv ? (fee ? ' + ค่าส่ง ' + fmt_(fee) + ' บ.' : ' · ส่งฟรี') : ''),
     dep ? '💳 มัดจำ 50% ' + fmt_(dep) + ' บ.' : null,
     '💵 เก็บหน้างาน ' + fmt_(total - dep + fee) + ' บ.'
   ].filter(x => x != null).filter((x, i, a) => x !== '' || (a[i - 1] !== '' && i > 0));

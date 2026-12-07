@@ -29,6 +29,7 @@ function viewShop() {
       ${MENU_ITEMS.map(item => {
         const minPrice = Math.min(...item.options.map(o => o.price));
         const closed = itemClosedMsg(item);
+        const inCart = cart.filter(c => c.menuId === item.id).reduce((n, c) => n + c.qty, 0);
         return `
           <div class="menu-card${closed ? ' closed' : ''}" role="button" tabindex="0" onclick="openMenuSheet('${item.id}')" onkeydown="if(event.key==='Enter')openMenuSheet('${item.id}')">
             <div class="menu-img-wrap">
@@ -37,6 +38,7 @@ function viewShop() {
                 : `<div class="menu-placeholder">${item.emoji || '🎂'}</div>`
               }
               ${item.badge ? `<span class="tag-best">${item.badge}</span>` : ''}
+              ${inCart ? `<span class="in-cart">🛒 ในตะกร้า ×${inCart}</span>` : ''}
             </div>
             <div class="menu-body">
               <h3 class="menu-title">${esc(item.name)}</h3>
@@ -121,3 +123,57 @@ function itemClosedMsg(item) {
   }
   return '';
 }
+
+
+// ---------- Bottom sheet รายการในตะกร้า (เปิดจากแถบล่างหน้าเลือกเค้ก) ----------
+let cartSheetOpen = false;
+function openCartSheet() { if (!cart.length) return; cartSheetOpen = true; paintCartSheet(); }
+function closeCartSheet() { cartSheetOpen = false; paintCartSheet(); }
+function cartSheetQty(idx, d) {
+  if (!cart[idx]) return;
+  cart[idx].qty += d;
+  if (cart[idx].qty <= 0) cart.splice(idx, 1);
+  render();
+  paintCartSheet();
+}
+function cartSheetGo() { cartSheetOpen = false; paintCartSheet(); goToCheckout(); }
+function paintCartSheet() {
+  let el = document.getElementById('cartSheet');
+  if (!cartSheetOpen || !cart.length) {
+    cartSheetOpen = false;
+    if (el) el.remove();
+    if (!menuSheetId) document.body.classList.remove('sheet-open');
+    return;
+  }
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'cartSheet';
+    el.className = 'sheet-bg';
+    el.onclick = e => { if (e.target === el) closeCartSheet(); };
+    document.body.appendChild(el);
+  }
+  document.body.classList.add('sheet-open');
+  const total = cart.reduce((s, c) => s + c.price * c.qty, 0);
+  el.innerHTML = `
+    <div class="sheet" role="dialog" aria-modal="true" aria-label="รายการในตะกร้า">
+      <button type="button" class="sheet-close" aria-label="ปิด" onclick="closeCartSheet()">✕</button>
+      <h3 class="cs-title">🛒 เค้กที่เลือกไว้</h3>
+      ${cart.map((c, i) => `
+        <div class="cs-row">
+          <div class="cs-info"><b>${esc(c.name)}</b><span>${esc(sizeText(c.sizeLabel))} · ชิ้นละ ${fmt(c.price)} บ.</span></div>
+          <div class="cs-ctl">
+            <div class="qty-ctrl">
+              <button type="button" class="qty-btn" aria-label="ลดจำนวน" onclick="cartSheetQty(${i}, -1)">−</button>
+              <b class="cr-q">${c.qty}</b>
+              <button type="button" class="qty-btn" aria-label="เพิ่มจำนวน" onclick="cartSheetQty(${i}, 1)">+</button>
+            </div>
+            <b class="cs-sum">${fmt(c.price * c.qty)} บ.</b>
+          </div>
+        </div>`).join('')}
+      <div class="cs-total"><span>รวมค่าเค้ก</span><span>${fmt(total)} บาท</span></div>
+      <div class="cs-note">ของแถม/ของเสริม เลือกในขั้นตอนถัดไป</div>
+      <button type="button" class="btn btn-green cs-go" onclick="cartSheetGo()">สั่งจองเค้กเลย →</button>
+      <button type="button" class="btn btn-outline cs-more" onclick="closeCartSheet()">+ เลือกเค้กเพิ่ม</button>
+    </div>`;
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && cartSheetOpen) closeCartSheet(); });

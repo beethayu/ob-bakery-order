@@ -34,10 +34,10 @@
 
 <div class="floating-bar" id="floatingBar" style="display:none">
   <div class="floating-inner">
-    <div>
-      <div style="font-size:14px;color:#E8D5C4">ตะกร้าของคุณ (<span id="barCount">0</span> รายการ)</div>
-      <div style="font-size:21px;font-weight:800">รวม <span id="barTotal">0</span> บาท</div>
-    </div>
+    <button type="button" class="bar-cart" onclick="openCartSheet()" aria-label="ดูรายการเค้กในตะกร้า">
+      <span class="bar-cart-t">🛒 <span id="barCount">0</span> ชิ้น <span class="bar-cart-more">ดูรายการ ▴</span></span>
+      <span class="bar-cart-s">รวม <span id="barTotal">0</span> บาท</span>
+    </button>
     <button class="btn btn-green" style="width:auto;padding:12px 22px" onclick="goToCheckout()">สั่งจองเค้กเลย →</button>
   </div>
 </div>

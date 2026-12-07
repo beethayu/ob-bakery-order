@@ -219,7 +219,7 @@ function validLL_(lat, lng) {
   return { lat: lat, lng: lng };
 }
 
-const MAP_HOST_RE_ = /^https?:\/\/(maps\.app\.goo\.gl|goo\.gl|(www\.|maps\.)?google\.(com|co\.th|co\.[a-z]{2}|[a-z]{2}))(:\d+)?\//i;
+const MAP_HOST_RE_ = /^https?:\/\/(maps\.app\.goo\.gl|goo\.gl|(www\.|maps\.)?google\.(com|co\.th|co\.[a-z]{2}|[a-z]{2}))(:\d+)?([/?#]|$)/i; // หลังชื่อโดเมนอาจเป็น ? เลย เช่น maps.google.com?q=lat,lng
 
 // ดึงพิกัดจากข้อความลิงก์: !3d..!4d.. (ตำแหน่งหมุดจริง) > @lat,lng > q=/ll=/query=/destination=lat,lng
 function llFromText_(t) {

@@ -5,15 +5,13 @@ function viewStatus() {
 
   return `
     <div class="card">
-      <h2 style="margin:0 0 8px;color:var(--primary-dark)">🔍 เช็กสถานะออเดอร์ของคุณ</h2>
-      <p style="margin:0 0 14px;color:var(--muted)">กรอก <b>รหัสออเดอร์</b> (เช่น OB-1220-1234 ดูได้จากหน้าสั่งสำเร็จ) เพื่อดึงสถานะล่าสุดจากร้าน<br>ออเดอร์ที่สั่งจากเครื่องนี้จะแสดงอยู่ด้านล่างให้อัตโนมัติ · <b>ลืมรหัส / เปลี่ยนเครื่อง?</b> แชทหาร้านทางเพจ Facebook หรือโทร ${SHOP_INFO.phone} บอกชื่อกับเบอร์ที่สั่ง ร้านจะส่งรหัสให้ครับ</p>
-      <div style="display:flex;gap:10px;flex-wrap:wrap">
-        <input type="text" id="searchCode" style="flex:1;min-width:220px" value="${esc(statusSearchText)}" placeholder="พิมพ์รหัสออเดอร์ เช่น OB-1220-1234" onkeydown="if(event.key==='Enter') handleStatusSearch()">
-        <button class="btn btn-primary" style="width:auto;padding:12px 22px" onclick="handleStatusSearch()">
-          ${statusSearching ? '⏳ กำลังค้นหา...' : '🔍 ค้นหาสถานะ'}
-        </button>
-        ${statusCloudResults !== null ? `<button class="btn btn-outline" onclick="clearStatusSearch()">แสดงประวัติเครื่องนี้</button>` : ''}
+      <h2 class="st-h">🔍 เช็กสถานะออเดอร์</h2>
+      <p class="st-hint">กรอกรหัสออเดอร์เพื่อเช็กสถานะ (ลืมรหัสทักเพจหรือโทร ${SHOP_INFO.phone})</p>
+      <div class="st-search">
+        <input type="text" id="searchCode" value="${esc(statusSearchText)}" placeholder="เช่น OB-1220-1234" autocapitalize="characters" onkeydown="if(event.key==='Enter') handleStatusSearch()">
+        <button class="btn btn-primary" onclick="handleStatusSearch()">${statusSearching ? '⏳' : '🔍 ค้นหา'}</button>
       </div>
+      ${statusCloudResults !== null ? `<button class="btn btn-outline btn-sm st-back" onclick="clearStatusSearch()">แสดงประวัติเครื่องนี้</button>` : ''}
     </div>
 
     <div id="statusList">
@@ -61,28 +59,24 @@ function renderStatusCards(list) {
   return list.map(o => {
     const needDeposit = needDep(o);
     return `
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
-        <b style="font-size:20px;color:var(--primary-dark)">${esc(o.code)}</b>
+    <div class="card st-card">
+      <div class="st-top">
+        <b class="st-code">${esc(o.code)}</b>
         <span class="pill" style="${getStatusBadgeStyle(o.status)}">${esc(o.status)}</span>
       </div>
-      <div style="font-size:15.5px;color:var(--muted);margin-bottom:8px">
-        ผู้สั่ง: <b>${esc(o.name)}</b> (${o.customerType==='regular'?'⭐ ลูกค้าเก่า':'🆕 ลูกค้าใหม่'}) • รับเค้กวันที่ <b>${formatThaiDate(o.pickupDate)} เวลา ${o.pickupTime} น.</b>
+      <div class="st-meta">
+        ผู้สั่ง: <b>${esc(o.name)}</b> (${o.customerType==='regular'?'⭐ ลูกค้าเก่า':'🆕 ลูกค้าใหม่'}) • รับ <b>${formatThaiDate(o.pickupDate)} ${o.pickupTime} น.</b>
       </div>
-      <div style="font-size:15.5px">
+      <div class="st-items">
         ${(o.items || []).map(it => `• ${esc(it.name)} ${esc(sizeText(it.sizeLabel))} × ${it.qty}`).join('<br>')}${addonSummaryHtml(o.addons)}
       </div>
-      <div style="margin-top:10px;font-weight:800;color:var(--primary-dark);font-size:17px">
-        ยอดรวมทั้งหมด: ${fmt(o.total)} บาท
-      </div>
+      <div class="st-total">ยอดรวมทั้งหมด: ${fmt(o.total)} บาท</div>
       ${needDeposit ? `
         ${waitCount > 1
           ? `<details class="bank-fold"><summary>💳 แสดง QR / เลขบัญชีโอนมัดจำ</summary>${renderBankBox(o.total, o.delivery && o.delivery.fee)}</details>`
           : renderBankBox(o.total, o.delivery && o.delivery.fee)}
-        <div class="done-steps">📌 โอนแล้วกดปุ่มด้านล่าง → วาง (Paste) ในแชทพร้อมสลิป</div>
-        <button type="button" class="btn btn-fb" style="width:100%" onclick="copyAndOpenFbChatFromStatus('${esc(o.code)}')">
-          💬 ก๊อปปี้รหัส ${esc(o.code)} + เปิดแชทส่งสลิป
-        </button>
+        <div class="st-tip">โอนแล้วกดปุ่มนี้ แล้ววาง (Paste) รหัสในแชทพร้อมสลิป</div>
+        <button type="button" class="btn btn-fb st-chat" onclick="copyAndOpenFbChatFromStatus('${esc(o.code)}')">💬 ก๊อปปี้รหัส + เปิดแชทส่งสลิป</button>
       ` : ''}
     </div>
   `;

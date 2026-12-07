@@ -15,25 +15,19 @@ function viewCheckout() {
       <h2 style="margin:0 0 12px;color:var(--primary-dark)">🛒 1. ตรวจสอบรายการเค้กในตะกร้า</h2>
       ${cart.map((c, idx) => `
         <div class="cart-row">
-          <div>
-            <b style="font-size:18px">${esc(c.name)}</b>
-            <div style="color:var(--muted);font-size:15px">${esc(c.sizeLabel)} • ชิ้นละ ${fmt(c.price)} บาท</div>
-          </div>
-          <div style="display:flex;align-items:center;gap:14px">
+          <div class="cr-name"><b>${esc(c.name)}</b> <span>${esc(c.sizeLabel)} · ชิ้นละ ${fmt(c.price)} บ.</span></div>
+          <div class="cr-line">
             <div class="qty-ctrl">
-              <button type="button" class="qty-btn" onclick="changeCartQty(${idx}, -1)">−</button>
-              <b style="font-size:19px;min-width:24px;text-align:center">${c.qty}</b>
-              <button type="button" class="qty-btn" onclick="changeCartQty(${idx}, 1)">+</button>
+              <button type="button" class="qty-btn" aria-label="ลดจำนวน" onclick="changeCartQty(${idx}, -1)">−</button>
+              <b class="cr-q">${c.qty}</b>
+              <button type="button" class="qty-btn" aria-label="เพิ่มจำนวน" onclick="changeCartQty(${idx}, 1)">+</button>
             </div>
-            <b style="font-size:18px;min-width:85px;text-align:right;color:var(--primary-dark)">${fmt(c.price * c.qty)} บ.</b>
+            <b class="cr-sum">${fmt(c.price * c.qty)} บ.</b>
           </div>
         </div>
       `).join('')}
-      <div style="display:flex;justify-content:space-between;align-items:center;padding-top:14px;font-size:21px;font-weight:800;color:var(--primary-dark)">
-        <span>${addonSum ? 'ยอดรวม (เค้ก + ของแถม/เสริม)' : 'ยอดรวมค่าเค้ก'}</span>
-        <span>${fmt(total)} บาท</span>
-      </div>
-      ${addonSum ? `<div style="display:flex;justify-content:space-between;padding-top:4px;font-size:15.5px;color:var(--muted)"><span>(รวมของแถมส่วนเกิน/ของเสริม)</span><span>${fmt(addonSum)} บาท</span></div>` : ''}
+      <div class="cr-total"><span>${addonSum ? 'ยอดรวม (รวมของแถม/เสริม)' : 'ยอดรวมค่าเค้ก'}</span><span>${fmt(total)} บาท</span></div>
+      ${addonSum ? `<div class="cr-sub"><span>ในนี้เป็นค่าของแถมเกินสิทธิ์/ของเสริม</span><span>${fmt(addonSum)} บาท</span></div>` : ''}
       ${selectedAddons().length ? `<div class="ad-cart-sum">${addonSummaryHtml(selectedAddons())}</div>` : ''}
       ${isDeliv ? `<div style="display:flex;justify-content:space-between;padding-top:6px;font-size:17px;color:var(--muted)">
         <span>ค่าจัดส่ง (ชำระวันส่งของ)</span>
@@ -45,8 +39,8 @@ function viewCheckout() {
 
     <div class="card">
       <h2 style="margin:0 0 12px;color:var(--primary-dark)">📅 2. เลือกวัน-เวลารับเค้ก และกรอกข้อมูลผู้สั่ง</h2>
-      <div class="notice-box notice-amber">
-        ⏰ <b>เงื่อนไขการจองคิว:</b> กรุณาสั่งล่วงหน้าอย่างน้อย <b>2 วัน</b> (รับได้เร็วสุดวันที่ <b>${formatThaiDate(minDate)}</b>) เพื่อให้ทางร้านเตรียมอบสดใหม่ทุกก้อนครับ
+      <div class="notice-box notice-amber co-rule">
+        ⏰ สั่งล่วงหน้าอย่างน้อย <b>2 วัน</b> (รับเร็วสุด <b>${formatThaiDate(minDate)}</b>)
       </div>
 
       <div class="form-row">
@@ -181,7 +175,7 @@ async function submitOrder() {
   const fbVal = document.getElementById('fFb').value.trim();
 
   const adErr = addonValidateMsg();
-  if (adErr) { alert(adErr); const f = document.getElementById('fCandleDigits'); if (f) f.focus(); return; }
+  if (adErr) { adOpen.paid = true; render(); alert(adErr); const f = document.getElementById('fCandleDigits'); if (f) f.focus(); return; }
   const qErr = quotaBlockMsg(dateVal);
   if (qErr) return alert(qErr);
   if (isClosedDate(dateVal)) return alert(`ขออภัย วันที่ ${formatThaiDate(dateVal)} คิวอบเต็มแล้ว กรุณาเลือกวันอื่นครับ`);

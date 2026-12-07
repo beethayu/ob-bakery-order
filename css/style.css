@@ -682,3 +682,12 @@
   .lb-detail { margin-top: 2px; font-size: 14.5px; color: var(--muted); }
   @media (max-width: 520px) { .co-grid2 input[type="date"] { padding: 10px 8px; } }
   .st-fee { font-size: 14px; color: var(--muted); margin-top: 2px; }
+
+  /* ===== เช็กระยะจัดส่ง ===== */
+  .dist-box { margin-top: 8px; border-radius: 10px; padding: 9px 12px; font-size: 14.5px; line-height: 1.45; border: 1px solid transparent; }
+  .dist-wait { background: #EFF6FF; border-color: #BFDBFE; color: #1E3A8A; }
+  .dist-ok { background: #ECFDF5; border-color: #86EFAC; color: #14532D; }
+  .dist-far { background: #FFF7ED; border-color: #FDBA74; color: #7C2D12; }
+  .dist-far a { color: #C2410C; font-weight: 800; }
+  .dist-muted { background: #F5F5F4; border-color: #E7E5E4; color: #57534E; font-size: 13.5px; }
+  .dist-fix { border: 0; background: none; padding: 0; font: inherit; font-weight: 800; color: #C2410C; text-decoration: underline; cursor: pointer; }

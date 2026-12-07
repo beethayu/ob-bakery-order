@@ -6,6 +6,9 @@
 // เพิ่มคนรับ: แอดเพื่อน OA แล้วพิมพ์ JOIN_CODE ในแชต (ต้องเปิด Webhook ใน LINE Developers ชี้มาที่ URL /exec นี้)
 //   พิมพ์ "หยุดแจ้งเตือน" = เอาตัวเองออก
 
+// พิกัดร้าน (ต้องตรงกับ SHOP_LOCATION ใน js/data-delivery.js หน้าบ้าน)
+const SHOP_LAT = 14.1862893, SHOP_LNG = 99.9379260;
+
 const FS_DOC = 'https://firestore.googleapis.com/v1/projects/ob-homemade-bakery/databases/(default)/documents/orders/';
 
 function doPost(e) {
@@ -33,7 +36,9 @@ function doPost(e) {
 }
 
 // เช็กสถานะ (ไม่เปิดเผย ID): จำนวนคนรับ / ตั้งรหัสเข้าร่วมแล้วหรือยัง / ข้อความล่าสุดที่ webhook ได้รับ
-function doGet() {
+function doGet(e) {
+  const prm = (e && e.parameter) || {};
+  if (prm.action === 'checkDist') return out_(checkDist_(prm));
   const p = PropertiesService.getScriptProperties();
   return out_({ ok: true, app: 'ob-bakery-notify', recipients: recipients_().length, joinCodeSet: !!p.getProperty('JOIN_CODE'), lastWebhook: p.getProperty('LAST_WEBHOOK') || '' });
 }
@@ -174,3 +179,89 @@ function testLine() {
 
 // "1 ปอนด์ (6\")" → "1 ปอนด์" (ตัดวงเล็บซ้อน อ่านง่ายใน LINE)
 function sizeText_(s) { return String(s || '').replace(/\s*\(\d+(\.\d+)?"\)/g, '').trim(); }
+
+
+// ===== เช็กระยะขับรถจากร้าน → พิกัดลูกค้า (หน้าตะกร้าเรียก GET ?action=checkDist&lat=&lng= หรือ &url=) =====
+// คืน { ok:true, km, lat, lng } · แกะพิกัดไม่ได้/หาเส้นทางไม่เจอ = { ok:false } (หน้าบ้านปล่อยผ่าน ร้านดูหมุดเอง)
+// รับเฉพาะลิงก์ Google Maps (กันใช้สคริปต์นี้เป็นตัวเปิดเว็บอื่น) · จำผล 6 ชม. ประหยัดโควตา Maps
+function checkDist_(prm) {
+  try {
+    let ll = null;
+    if (prm.lat && prm.lng) ll = validLL_(Number(prm.lat), Number(prm.lng));
+    else if (prm.url) ll = resolveMapLink_(String(prm.url).trim().slice(0, 500));
+    if (!ll) return { ok: false, error: 'no coords' };
+    const key = 'dist_' + ll.lat.toFixed(5) + '_' + ll.lng.toFixed(5);
+    const cache = CacheService.getScriptCache();
+    const hit = cache.get(key);
+    if (hit) return JSON.parse(hit);
+    const dir = Maps.newDirectionFinder()
+      .setOrigin(SHOP_LAT, SHOP_LNG)
+      .setDestination(ll.lat, ll.lng)
+      .setMode(Maps.DirectionFinder.Mode.DRIVING)
+      .getDirections();
+    const leg = dir && dir.routes && dir.routes[0] && dir.routes[0].legs && dir.routes[0].legs[0];
+    if (!leg || !leg.distance) return { ok: false, error: 'no route' };
+    const res = { ok: true, km: Math.round(leg.distance.value / 100) / 10, lat: ll.lat, lng: ll.lng };
+    cache.put(key, JSON.stringify(res), 21600);
+    return res;
+  } catch (err) {
+    return { ok: false, error: String(err).slice(0, 120) };
+  }
+}
+
+function validLL_(lat, lng) {
+  if (!isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180 || (lat === 0 && lng === 0)) return null;
+  return { lat: lat, lng: lng };
+}
+
+const MAP_HOST_RE_ = /^https?:\/\/(maps\.app\.goo\.gl|goo\.gl|(www\.|maps\.)?google\.(com|co\.th|co\.[a-z]{2}|[a-z]{2}))(:\d+)?\//i;
+
+// ดึงพิกัดจากข้อความลิงก์: !3d..!4d.. (ตำแหน่งหมุดจริง) > @lat,lng > q=/ll=/query=/destination=lat,lng
+function llFromText_(t) {
+  t = decodeURIComponent(String(t || '').replace(/\+/g, ' '));
+  let m = t.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+  if (m) return validLL_(Number(m[1]), Number(m[2]));
+  m = t.match(/@(-?\d+\.\d+),\s*(-?\d+\.\d+)/);
+  if (m) return validLL_(Number(m[1]), Number(m[2]));
+  m = t.match(/[?&](?:q|ll|query|destination|daddr|center)=(?:loc:)?\s*(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/);
+  if (m) return validLL_(Number(m[1]), Number(m[2]));
+  return null;
+}
+
+// ลิงก์สั้น → ไล่ header Location สูงสุด 5 ครั้ง · ถ้าไม่มีพิกัดในลิงก์ ลองหาในหน้าเว็บ แล้วสุดท้ายแปลงชื่อสถานที่ (q=) เป็นพิกัด
+function resolveMapLink_(url) {
+  if (!MAP_HOST_RE_.test(url)) return null;
+  let cur = url, ll = llFromText_(cur), body = '';
+  for (let i = 0; i < 5 && !ll; i++) {
+    const r = UrlFetchApp.fetch(cur, { followRedirects: false, muteHttpExceptions: true });
+    const code = r.getResponseCode();
+    const h = r.getAllHeaders();
+    const loc = h.Location || h.location;
+    if (code >= 300 && code < 400 && loc) {
+      cur = String(loc);
+      if (!MAP_HOST_RE_.test(cur) && !/^https?:\/\/consent\.google\./i.test(cur)) return null;
+      ll = llFromText_(cur);
+      // หน้า consent ของ Google เก็บลิงก์จริงไว้ใน continue=
+      const cont = cur.match(/[?&]continue=([^&]+)/);
+      if (!ll && cont) { cur = decodeURIComponent(cont[1]); ll = llFromText_(cur); }
+      continue;
+    }
+    if (code === 200) body = r.getContentText().slice(0, 300000);
+    break;
+  }
+  if (!ll && body) ll = llFromText_(body);
+  if (!ll) {
+    const q = cur.match(/[?&]q=([^&]+)/) || cur.match(/\/maps\/place\/([^/@?]+)/);
+    if (q) {
+      const g = Maps.newGeocoder().setRegion('th').setLanguage('th').geocode(decodeURIComponent(q[1].replace(/\+/g, ' ')));
+      const loc = g && g.results && g.results[0] && g.results[0].geometry && g.results[0].geometry.location;
+      if (loc) ll = validLL_(loc.lat, loc.lng);
+    }
+  }
+  return ll;
+}
+
+// ทดสอบในหน้า Apps Script: เลือกฟังก์ชันนี้แล้วกด "เรียกใช้" (ครั้งแรกจะขออนุญาตใช้ Maps)
+function testCheckDist() {
+  Logger.log(JSON.stringify(checkDist_({ lat: '14.186097', lng: '99.95' })));
+}

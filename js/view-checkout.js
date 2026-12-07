@@ -96,12 +96,13 @@ function viewCheckout() {
         <label class="field-lbl" style="margin-top:14px">ที่อยู่ / จุดสังเกต *</label>
         <textarea id="fAddr" rows="2" maxlength="300" placeholder="เช่น บ้านเลขที่ หมู่บ้าน ซอย หรือจุดสังเกตใกล้เคียง" oninput="formState.deliveryAddress=this.value">${esc(formState.deliveryAddress)}</textarea>
         <label class="field-lbl" style="margin-top:10px">ลิงก์ปักหมุด Google Maps (ถ้ามี)</label>
-        <input type="url" id="fMap" maxlength="300" style="min-height:44px" value="${esc(formState.deliveryMap)}" placeholder="วางลิงก์จาก Google Maps เพื่อความแม่นยำ" oninput="formState.deliveryMap=this.value">
+        <input type="url" id="fMap" maxlength="300" style="min-height:44px" value="${esc(formState.deliveryMap)}" placeholder="วางลิงก์จาก Google Maps เพื่อความแม่นยำ" oninput="formState.deliveryMap=this.value;scheduleDistCheck()">
         <div class="co-grid2 co-mapbtns">
           <button type="button" class="btn btn-outline btn-sm" onclick="useMyLocation()">📍 ใช้ตำแหน่งตอนนี้</button>
           <a class="btn btn-outline btn-sm" href="https://maps.google.com" target="_blank" rel="noopener">🗺️ เปิดแผนที่</a>
         </div>
         ${/^https?:\/\//i.test(formState.deliveryMap) ? `<div class="field-hint"><a href="${esc(formState.deliveryMap)}" target="_blank" rel="noopener">🔎 เปิดดูหมุด</a> เช็กว่าตรงบ้านไหม</div>` : ""}
+        <div id="fDist">${distBoxHtml()}</div>
       ` : ''}
 
       <div class="co-grid2 co-gap">
@@ -160,7 +161,7 @@ function changeCartQty(idx, delta) {
   render();
 }
 
-function setDeliveryMethod(m) { formState.deliveryMethod = m; render(); }
+function setDeliveryMethod(m) { formState.deliveryMethod = m; render(); if (m === 'delivery' && formState.deliveryMap) checkDistance(); }
 function setDeliveryZone(z) { formState.deliveryZone = z; render(); }
 function setDeliverySlot(s) { formState.deliverySlot = s; render(); }
 
@@ -288,5 +289,91 @@ function useMyLocation() {
     formState.deliveryMap = `https://www.google.com/maps?q=${pos.coords.latitude.toFixed(6)},${pos.coords.longitude.toFixed(6)}`;
     const a = document.getElementById('fAddr'); if (a) formState.deliveryAddress = a.value;
     render();
+    checkDistance();
   }, fail, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+}
+
+
+// ---------- เช็กระยะขับรถจากร้าน (ผ่าน Apps Script ?action=checkDist) → เลือกโซนให้เอง ----------
+// distState: null | { status: 'loading'|'ok'|'fail', km, zoneId, link }
+let distState = null, distSeq = 0, distTimer = null;
+
+function scheduleDistCheck() {
+  clearTimeout(distTimer);
+  distTimer = setTimeout(checkDistance, 800);
+}
+
+// พิกัดในลิงก์ (ถ้ามี) → ส่งเป็น lat/lng (เร็วกว่า) · ไม่มี (เช่นลิงก์สั้น maps.app.goo.gl) → ส่งลิงก์ให้สคริปต์ไล่หาเอง
+function coordsInLink(t) {
+  try { t = decodeURIComponent(t); } catch (e) {}
+  const m = t.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) || t.match(/@(-?\d+\.\d+),\s*(-?\d+\.\d+)/) ||
+    t.match(/[?&](?:q|ll|query|destination|daddr)=(?:loc:)?\s*(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/);
+  return m ? { lat: m[1], lng: m[2] } : null;
+}
+
+async function checkDistance() {
+  clearTimeout(distTimer);
+  const link = String(formState.deliveryMap || '').trim();
+  const seq = ++distSeq;
+  if (!/^https?:\/\//i.test(link) || typeof NOTIFY_URL === 'undefined' || !NOTIFY_URL) {
+    distState = null; paintDist(); return;
+  }
+  if (distState && distState.link === link && distState.status !== 'fail') return; // ลิงก์เดิม เช็กแล้ว
+  distState = { status: 'loading', link };
+  paintDist();
+  const ll = coordsInLink(link);
+  const qs = ll ? `lat=${encodeURIComponent(ll.lat)}&lng=${encodeURIComponent(ll.lng)}` : `url=${encodeURIComponent(link)}`;
+  let res = null;
+  try {
+    const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const t = ctl ? setTimeout(() => ctl.abort(), 20000) : null;
+    // GET ธรรมดา ไม่ใส่ header เพิ่ม (Apps Script ไม่รับ preflight CORS)
+    const r = await fetch(`${NOTIFY_URL}?action=checkDist&${qs}`, ctl ? { signal: ctl.signal } : undefined);
+    if (t) clearTimeout(t);
+    res = await r.json();
+  } catch (e) { res = null; }
+  if (seq !== distSeq) return; // ลูกค้าเปลี่ยนลิงก์ระหว่างรอ → ทิ้งผลเก่า
+  const km = res && res.ok ? Number(res.km) : NaN;
+  if (!isFinite(km)) { distState = { status: 'fail', link }; paintDist(); return; }
+  const z = zoneForKm(km);
+  distState = { status: 'ok', link, km, zoneId: z ? z.id : null };
+  if (z && formState.deliveryZone !== z.id) {
+    formState.deliveryZone = z.id;
+    renderKeepFocus();
+  } else paintDist();
+}
+
+// วาดทั้งหน้าใหม่แต่คืนเคอร์เซอร์ให้ช่องที่ลูกค้ากำลังพิมพ์
+function renderKeepFocus() {
+  const a = document.activeElement, id = a && a.id;
+  let s0 = null, s1 = null;
+  try { if (id) { s0 = a.selectionStart; s1 = a.selectionEnd; } } catch (e) {}
+  render();
+  const b = id && document.getElementById(id);
+  if (b && b !== document.activeElement) {
+    b.focus({ preventScroll: true });
+    try { if (s0 != null) b.setSelectionRange(s0, s1); } catch (e) {}
+  }
+}
+
+function paintDist() {
+  const el = document.getElementById('fDist');
+  if (el) el.innerHTML = distBoxHtml();
+}
+
+function distBoxHtml() {
+  const d = distState;
+  if (!d || formState.deliveryMethod !== 'delivery') return '';
+  if (d.status === 'loading') return `<div class="dist-box dist-wait">⏳ กำลังเช็กระยะทางจากร้าน...</div>`;
+  if (d.status === 'fail') return `<div class="dist-box dist-muted">เช็กระยะจากลิงก์นี้อัตโนมัติไม่ได้ ไม่เป็นไรครับ เลือกโซนเองได้เลย ร้านจะเปิดดูหมุดให้อีกที</div>`;
+  const km = d.km.toLocaleString('th-TH', { maximumFractionDigits: 1 });
+  if (!d.zoneId) {
+    return `<div class="dist-box dist-far">⚠️ ห่างร้านประมาณ <b>${km} กม.</b> (ระยะขับรถ) เกินพื้นที่จัดส่งปกติ (${maxDeliveryKm()} กม.)<br>
+      กรุณา <a href="${esc(SHOP_INFO.fbMessengerUrl)}" target="_blank" rel="noopener">ทักแชทร้าน</a> สอบถามค่าส่งก่อนสั่งนะครับ</div>`;
+  }
+  const z = DELIVERY_CONFIG.zones.find(x => x.id === d.zoneId);
+  if (formState.deliveryZone !== d.zoneId) {
+    return `<div class="dist-box dist-far">📏 หมุดห่างร้านประมาณ <b>${km} กม.</b> ซึ่งตรงกับ <b>${esc(z.name)}</b> แต่ตอนนี้เลือกโซนอื่นอยู่ — ตรวจหมุดอีกครั้ง หรือ <button type="button" class="dist-fix" onclick="setDeliveryZone('${z.id}')">ใช้${esc(z.name)}</button></div>`;
+  }
+  return `<div class="dist-box dist-ok">📏 ห่างร้านประมาณ <b>${km} กม.</b> (ระยะขับรถ) → เลือก <b>${esc(z.name)}</b> ให้แล้ว</div>`;
 }

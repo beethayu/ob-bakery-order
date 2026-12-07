@@ -715,3 +715,11 @@
   button, summary, .cust-card, .menu-card, .btn { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   .st-how { margin: -2px 0 6px; font-size: 14.5px; line-height: 1.5; }
   .st-zone { font-size: 14px; color: var(--muted); }
+
+  /* ===== ขอบิลเงินสด (ครู/หน่วยงาน) ===== */
+  .rc-check { display: flex; align-items: center; gap: 8px; margin: 8px 0 2px; font-size: 14.5px; color: var(--primary-dark); cursor: pointer; min-height: 40px; }
+  .rc-check input { width: 22px; height: 22px; min-height: 0; flex: 0 0 22px; margin: 0; accent-color: #15803D; }
+  .rc-box { margin: 4px 0 10px; padding: 10px 12px; border-radius: 10px; background: #F0FDF4; border: 1px solid #BBF7D0; }
+  .rc-box[hidden] { display: none; }
+  .rc-box input { display: block; width: 100%; min-width: 0; box-sizing: border-box; }
+  @media (max-width: 520px) { .rc-box input { font-size: 16px; padding: 10px 12px; min-height: 48px; } }

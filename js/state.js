@@ -27,7 +27,9 @@ let formState = {
   deliveryAddress: '',
   deliveryMap: '',
   addons: {}, // id -> จำนวน (ของแถม FREE_ADDONS + ของเสริม ADDON_ITEMS · ดู addons.js)
-  candleDigits: '' // ตัวเลขบนเทียนตัวเลข
+  candleDigits: '', // ตัวเลขบนเทียนตัวเลข
+  needReceipt: false, // ขอบิลเงินสด (ครู/หน่วยงาน) → ต่อท้ายใน note ตอนส่ง (ไม่สร้าง field ใหม่ กันติด Rules)
+  receiptName: ''
 };
 
 // จำ ชื่อ + เบอร์ + ชื่อเฟซ ของลูกค้าไว้ในเครื่องเขาเอง (สั่งรอบหน้าไม่ต้องพิมพ์ใหม่)

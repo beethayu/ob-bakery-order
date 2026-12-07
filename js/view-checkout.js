@@ -65,7 +65,7 @@ function viewCheckout() {
         <div ${isDeliv ? 'hidden' : ''}>
           <label class="field-lbl" for="fTime">เวลารับเค้ก *</label>
           <select id="fTime" onchange="formState.pickupTime=this.value">
-            ${['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00'].map(t =>
+            ${['06:30', '07:00', '07:30', '08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00'].map(t =>
               `<option value="${t}" ${formState.pickupTime===t?'selected':''}>${t} น.</option>`
             ).join('')}
           </select>
@@ -128,12 +128,17 @@ function viewCheckout() {
       <div class="co-field">
         <label class="field-lbl" for="fNote">หมายเหตุเพิ่มเติม (ถ้ามี)</label>
         <input type="text" id="fNote" value="${esc(formState.note)}" placeholder="เช่น เขียนชื่อบนหน้าเค้ก" oninput="formState.note=this.value">
+        <label class="rc-check"><input type="checkbox" id="fNeedReceipt" ${formState.needReceipt ? 'checked' : ''} onchange="toggleReceipt(this.checked)"> 🧾 ต้องการบิลเงินสด (สำหรับเบิกโรงเรียน/หน่วยงาน)</label>
+        <div id="fReceiptBox" class="rc-box" ${formState.needReceipt ? '' : 'hidden'}>
+          <label class="field-lbl" for="fReceiptName">ชื่อโรงเรียน / หน่วยงานที่ออกบิล *</label>
+          <input type="text" id="fReceiptName" maxlength="150" value="${esc(formState.receiptName)}" placeholder="เช่น โรงเรียนบ้านทุ่งคอก" oninput="formState.receiptName=this.value">
+        </div>
       </div>
 
       <label class="field-lbl" style="margin-top:16px">4. เลือกประเภทลูกค้า *</label>
       <div class="cust-type-grid" id="coCustType">
         <div class="cust-card ${formState.customerType==='regular'?'active':''}" role="button" tabindex="0" onclick="setCustType('regular')">
-          <h4>⭐ ลูกค้าเก่า (เคยสั่งแล้ว)</h4>
+          <h4>⭐ ลูกค้าเก่า / ข้าราชการ-โรงเรียน</h4>
           <p>ไม่ต้องทักแชท ไม่ต้องโอนมัดจำ รอร้านกดยืนยันคิว แล้วชำระเงินวันรับเค้กได้เลย</p>
         </div>
         <div class="cust-card ${formState.customerType==='new'?'active':''}" role="button" tabindex="0" onclick="setCustType('new')">
@@ -167,6 +172,12 @@ function changeCartQty(idx, delta) {
   render();
 }
 
+function toggleReceipt(on) {
+  formState.needReceipt = !!on;
+  const box = document.getElementById('fReceiptBox');
+  if (box) box.hidden = !on;
+  if (on) { const f = document.getElementById('fReceiptName'); if (f) f.focus(); }
+}
 function setDeliveryMethod(m) { formState.deliveryMethod = m; render(); if (m === 'delivery' && formState.deliveryMap) checkDistance(); }
 function setDeliveryZone(z) { formState.deliveryZone = z; render(); }
 function setDeliverySlot(s) { formState.deliverySlot = s; render(); }
@@ -218,7 +229,19 @@ function collectOrderForm() {
   if (!nameVal) return alert('กรุณากรอกชื่อผู้สั่งครับ');
   if (!phoneVal) return alert('กรุณากรอกเบอร์โทรศัพท์ครับ');
   if (!isValidThaiPhone(phoneVal)) return alert('เบอร์โทรศัพท์ไม่ถูกต้อง กรุณากรอกเป็นตัวเลข 9-10 หลัก เช่น 081-234-5678 ครับ');
-  return { dateVal, timeVal, topperVal, noteVal, nameVal, phoneVal, fbVal, isDeliv, addrVal, mapVal };
+  // บิลเงินสด: ต่อท้ายใน note (ไม่สร้าง field ใหม่) → เข้า LINE / หลังบ้าน / ใบจัดของเอง
+  let noteOut = noteVal;
+  if (formState.needReceipt) {
+    const rn = (document.getElementById('fReceiptName') ? document.getElementById('fReceiptName').value : formState.receiptName).trim();
+    if (!rn) {
+      const f = document.getElementById('fReceiptName'); if (f) f.focus();
+      return alert('กรุณากรอกชื่อโรงเรียน / หน่วยงานที่ออกบิลเงินสดครับ (หรือเอาเครื่องหมายถูกออกถ้าไม่ต้องการบิล)');
+    }
+    formState.receiptName = rn;
+    noteOut = (noteVal ? noteVal + ' ' : '') + `[ต้องการบิลเงินสด: ${rn}]`;
+    if (noteOut.length > 1000) return alert('หมายเหตุยาวเกินไป กรุณาย่อให้สั้นลงครับ');
+  }
+  return { dateVal, timeVal, topperVal, noteVal: noteOut, nameVal, phoneVal, fbVal, isDeliv, addrVal, mapVal };
 }
 
 // ปุ่ม "ยืนยันส่งออเดอร์" ในหน้าต่างสรุป → ส่งเข้า Firestore จริง
@@ -287,6 +310,7 @@ async function confirmSubmitOrder() {
   cart = [];
   formState.addons = {};
   formState.candleDigits = '';
+  formState.needReceipt = false; // ชื่อหน่วยงานจำไว้ เผื่อสั่งรอบหน้า
   currentTab = 'done';
   listenOrderLive(code);
   render();

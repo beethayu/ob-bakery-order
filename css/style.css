@@ -723,3 +723,14 @@
   .rc-box[hidden] { display: none; }
   .rc-box input { display: block; width: 100%; min-width: 0; box-sizing: border-box; }
   @media (max-width: 520px) { .rc-box input { font-size: 16px; padding: 10px 12px; min-height: 48px; } }
+
+  /* ===== ตรวจฟอร์มแบบ inline ===== */
+  input.is-invalid, select.is-invalid, textarea.is-invalid { border-color: #DC2626 !important; background: #FEF2F2 !important; box-shadow: 0 0 0 3px rgba(220,38,38,0.12); }
+  .co-zone-wrap.is-invalid { outline: 2px solid #DC2626; outline-offset: 4px; border-radius: 12px; background: #FEF2F2; }
+  .field-err { color: #DC2626; font-size: 13.5px; font-weight: 600; margin-top: 4px; line-height: 1.4; }
+  .co-grid2 > div > .field-err { font-size: 12.5px; }
+  @media (max-width: 520px) {
+    /* คง 16px ตอนติดแดง (iPhone ไม่ซูมตอน focus) */
+    input.is-invalid, select.is-invalid, textarea.is-invalid { font-size: 16px; }
+    .ox-digits input.is-invalid { font-size: 20px; }
+  }

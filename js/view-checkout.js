@@ -76,8 +76,8 @@ function viewCheckout() {
       <div id="fDateWarn">${isClosedDate(formState.pickupDate) ? `<div class="notice-box notice-amber" style="margin-top:8px">⛔ ขออภัย วันที่ ${formatThaiDate(formState.pickupDate)} คิวอบเต็มแล้ว กรุณาเลือกวันอื่นครับ</div>` : ""}</div>
 
       ${isDeliv ? `
-        <label class="field-lbl" style="margin-top:12px">เลือกโซนจัดส่ง *</label>
-        <div class="cust-type-grid co-zones">
+        <label class="field-lbl" id="fZoneLbl" style="margin-top:12px">เลือกโซนจัดส่ง *</label>
+        <div class="cust-type-grid co-zones co-zone-wrap" id="fZoneWrap">
           ${DELIVERY_CONFIG.zones.map(z => `
             <div class="cust-card ${formState.deliveryZone===z.id?'active':''}" role="button" tabindex="0" onclick="setDeliveryZone('${z.id}')">
               <h4>${esc(z.name)}${z.isTbd ? '' : ` · ${z.fee} บ.`}</h4>
@@ -118,7 +118,7 @@ function viewCheckout() {
         </div>
         <div>
           <label class="field-lbl" for="fPhone">เบอร์โทรศัพท์ *</label>
-          <input type="tel" id="fPhone" value="${esc(formState.phone)}" placeholder="081-234-5678" inputmode="tel" autocomplete="tel" maxlength="13" oninput="formState.phone=this.value">
+          <input type="tel" id="fPhone" value="${esc(formState.phone)}" placeholder="081-234-5678" inputmode="tel" autocomplete="tel" maxlength="20" oninput="formState.phone=this.value">
         </div>
       </div>
       <div class="co-field">
@@ -197,49 +197,83 @@ function submitOrder() {
   paintConfirmSheet();
 }
 
-// อ่าน+ตรวจฟอร์ม · ไม่ผ่าน = alert แล้วคืน null
-function collectOrderForm() {
-  const minDate = getMinDateStr();
-  const dateVal = document.getElementById('fDate').value;
-  const timeVal = document.getElementById('fTime').value;
-  const topperVal = topperSummary();
-  const noteVal = document.getElementById('fNote').value.trim();
-  const nameVal = document.getElementById('fName').value.trim();
-  const phoneVal = document.getElementById('fPhone').value.trim();
-  const fbVal = document.getElementById('fFb').value.trim();
+// ---------- ตรวจฟอร์มแบบ inline (กรอบแดง + ข้อความใต้ช่อง + เลื่อนไปช่องแรกที่ผิด) ----------
+function clearFieldErrors() {
+  document.querySelectorAll('#mainContainer .is-invalid').forEach(el => el.classList.remove('is-invalid'));
+  document.querySelectorAll('#mainContainer .field-err').forEach(el => el.remove());
+}
+function clearFieldError(el) {
+  if (!el || !el.classList.contains('is-invalid')) return;
+  el.classList.remove('is-invalid');
+  if (el.id) document.querySelectorAll(`.field-err[data-for="${el.id}"]`).forEach(x => x.remove());
+}
+// พิมพ์/เลือกใหม่ = ลบแดงของช่องนั้นทันที
+document.addEventListener('input', e => clearFieldError(e.target), true);
+document.addEventListener('change', e => clearFieldError(e.target), true);
 
-  const adErr = addonValidateMsg();
-  if (adErr) { alert(adErr); const f = document.getElementById('fCandleDigits'); if (f) f.focus(); return; }
-  const qErr = quotaBlockMsg(dateVal);
-  if (qErr) return alert(qErr);
-  if (isClosedDate(dateVal)) return alert(`ขออภัย วันที่ ${formatThaiDate(dateVal)} คิวอบเต็มแล้ว กรุณาเลือกวันอื่นครับ`);
-  if (!dateVal || dateVal < minDate) {
-    return alert(`กรุณาเลือกวันรับเค้กล่วงหน้าอย่างน้อย 2 วัน (ตั้งแต่ ${formatThaiDate(minDate)} เป็นต้นไป) ครับ`);
-  }
+// อ่าน+ตรวจฟอร์มทุกข้อพร้อมกัน · ไม่ผ่าน = ทำเครื่องหมายแดง แล้วคืน null
+function collectOrderForm() {
+  clearFieldErrors();
+  const $ = id => document.getElementById(id);
+  const val = (id, fb) => ($(id) ? $(id).value : (fb || '')).trim();
+  const errs = [];
+  const bad = (id, msg) => { const el = $(id); if (el) errs.push({ el, msg }); };
+
+  const minDate = getMinDateStr();
+  const dateVal = $('fDate').value;
+  const timeVal = $('fTime').value;
+  const topperVal = topperSummary();
+  const noteVal = val('fNote');
+  const nameVal = val('fName');
+  const phoneVal = val('fPhone');
+  const fbVal = val('fFb');
   const isDeliv = formState.deliveryMethod === 'delivery';
-  const addrVal = (document.getElementById('fAddr') ? document.getElementById('fAddr').value : formState.deliveryAddress).trim();
-  const mapVal = (document.getElementById('fMap') ? document.getElementById('fMap').value : formState.deliveryMap).trim();
-  if (isDeliv && !DELIVERY_CONFIG.zones.some(z => z.id === formState.deliveryZone)) {
-    const zc = document.querySelector('.co-zones') || document.getElementById('fMap');
-    if (zc) zc.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    return alert('กรุณาเลือกโซนจัดส่ง (หรือกดปักหมุดเพื่อให้ระบบเลือกให้) ครับ');
+  const addrVal = val('fAddr', formState.deliveryAddress);
+  const mapVal = val('fMap', formState.deliveryMap);
+
+  // เทียนตัวเลข (ช่องว่าง = มีข้อความแดงในกล่องอยู่แล้ว ไม่ต้องซ้ำ)
+  const adErr = addonValidateMsg();
+  if (adErr) bad('fCandleDigits', formState.candleDigits ? adErr : '');
+  // วันรับ
+  if (!dateVal || dateVal < minDate) bad('fDate', `เลือกวันล่วงหน้าอย่างน้อย 2 วัน (ตั้งแต่ ${formatThaiDate(minDate)})`);
+  else if (isClosedDate(dateVal)) bad('fDate', `วันที่ ${formatThaiDate(dateVal)} คิวอบเต็มแล้ว กรุณาเลือกวันอื่น`);
+  else { const q = quotaBlockMsg(dateVal); if (q) bad('fDate', q); }
+  // จัดส่ง
+  if (isDeliv) {
+    if (!DELIVERY_CONFIG.zones.some(z => z.id === formState.deliveryZone)) bad('fZoneWrap', 'กรุณาเลือกโซนจัดส่ง (หรือปักหมุด/กด "ใช้ตำแหน่งตอนนี้" ให้ระบบเลือกให้)');
+    if (!addrVal) bad('fAddr', 'กรุณากรอกที่อยู่หรือจุดสังเกตสำหรับจัดส่ง');
+    if (mapVal && !/^https?:\/\//i.test(mapVal)) bad('fMap', 'ลิงก์ต้องขึ้นต้นด้วย http:// หรือ https:// (หรือเว้นว่างไว้)');
   }
-  if (isDeliv && !addrVal) return alert('กรุณากรอกที่อยู่หรือจุดสังเกตสำหรับจัดส่งครับ');
-  if (isDeliv && mapVal && !/^https?:\/\//i.test(mapVal)) return alert('ลิงก์ปักหมุดต้องขึ้นต้นด้วย http:// หรือ https:// ครับ (หรือเว้นว่างไว้)');
-  if (!nameVal) return alert('กรุณากรอกชื่อผู้สั่งครับ');
-  if (!phoneVal) return alert('กรุณากรอกเบอร์โทรศัพท์ครับ');
-  if (!isValidThaiPhone(phoneVal)) return alert('เบอร์โทรศัพท์ไม่ถูกต้อง กรุณากรอกเป็นตัวเลข 9-10 หลัก เช่น 081-234-5678 ครับ');
+  // ผู้สั่ง
+  if (!nameVal) bad('fName', 'กรุณากรอกชื่อผู้สั่ง');
+  if (!phoneVal) bad('fPhone', 'กรุณากรอกเบอร์โทรศัพท์');
+  else if (!isValidThaiPhone(phoneVal)) bad('fPhone', 'เบอร์ไม่ถูกต้อง ใส่ 9–10 หลัก เช่น 081-234-5678');
   // บิลเงินสด: ต่อท้ายใน note (ไม่สร้าง field ใหม่) → เข้า LINE / หลังบ้าน / ใบจัดของเอง
   let noteOut = noteVal;
   if (formState.needReceipt) {
-    const rn = (document.getElementById('fReceiptName') ? document.getElementById('fReceiptName').value : formState.receiptName).trim();
-    if (!rn) {
-      const f = document.getElementById('fReceiptName'); if (f) f.focus();
-      return alert('กรุณากรอกชื่อโรงเรียน / หน่วยงานที่ออกบิลเงินสดครับ (หรือเอาเครื่องหมายถูกออกถ้าไม่ต้องการบิล)');
+    const rn = val('fReceiptName', formState.receiptName);
+    if (!rn) bad('fReceiptName', 'กรุณากรอกชื่อโรงเรียน/หน่วยงาน (หรือเอาเครื่องหมายถูกออกถ้าไม่ต้องการบิล)');
+    else {
+      formState.receiptName = rn;
+      noteOut = (noteVal ? noteVal + ' ' : '') + `[ต้องการบิลเงินสด: ${rn}]`;
     }
-    formState.receiptName = rn;
-    noteOut = (noteVal ? noteVal + ' ' : '') + `[ต้องการบิลเงินสด: ${rn}]`;
-    if (noteOut.length > 1000) return alert('หมายเหตุยาวเกินไป กรุณาย่อให้สั้นลงครับ');
+  }
+  if (noteOut.length > 1000) bad('fNote', 'หมายเหตุยาวเกินไป กรุณาย่อให้สั้นลง');
+
+  if (errs.length) {
+    errs.forEach(({ el, msg }) => {
+      el.classList.add('is-invalid');
+      if (msg) el.insertAdjacentHTML('afterend', `<div class="field-err" data-for="${el.id}" role="alert">⚠️ ${esc(msg)}</div>`);
+    });
+    // ช่องแรกจากบนลงล่าง
+    const first = errs.map(e => e.el).sort((x, y) => (x.compareDocumentPosition(y) & Node.DOCUMENT_POSITION_FOLLOWING) ? -1 : 1)[0];
+    const target = first.id === 'fZoneWrap' ? ($('fZoneLbl') || first) : first;
+    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    // โฟกัสเฉพาะช่องพิมพ์ (ช่องวันที่/เลือก บน iPhone จะเด้งตัวเลือกขึ้นมาบังจอ)
+    if (/^(text|tel|url|search|)$/.test(first.type || '') && (first.tagName === 'INPUT' || first.tagName === 'TEXTAREA')) {
+      setTimeout(() => { try { first.focus({ preventScroll: true }); } catch (e) { first.focus(); } }, 350);
+    }
+    return null;
   }
   return { dateVal, timeVal, topperVal, noteVal: noteOut, nameVal, phoneVal, fbVal, isDeliv, addrVal, mapVal };
 }
@@ -271,8 +305,8 @@ async function confirmSubmitOrder() {
     topper: topperVal,
     note: noteVal,
     name: nameVal,
-    phone: phoneVal,
-    phoneClean: phoneVal.replace(/[-\s]/g, ''),
+    phone: /^\s*(\+|00)?66/.test(phoneVal) ? normalizeThaiPhone(phoneVal) : phoneVal, // +66… (Autofill) → 08… ให้ร้านกดโทรได้
+    phoneClean: normalizeThaiPhone(phoneVal),
     fbName: fbVal,
     customerType: formState.customerType,
     status: formState.customerType === 'regular' ? 'รอยืนยันคิว' : 'รอโอนมัดจำ',

@@ -115,8 +115,18 @@ function copyBankAccount() {
 }
 
 // เบอร์มือถือ/บ้านไทย 9-10 หลัก ขึ้นต้นด้วย 0
+// เบอร์ไทย → ตัวเลขล้วนขึ้นต้น 0 · รองรับ +66 / 66 จาก Autofill มือถือ (+66884489799 → 0884489799)
+function normalizeThaiPhone(p) {
+  let d = String(p || '').replace(/[^\d+]/g, '');
+  if (d.startsWith('+66')) d = d.slice(3);
+  else if (d.startsWith('0066')) d = d.slice(4);
+  else if (/^66\d{8,9}$/.test(d)) d = d.slice(2);
+  d = d.replace(/\D/g, '');
+  if (/^[1-9]\d{7,8}$/.test(d)) d = '0' + d; // ตัด 66 แล้ว หรือพิมพ์ลืม 0 (884489799)
+  return d;
+}
 function isValidThaiPhone(p) {
-  return /^0\d{8,9}$/.test(String(p || '').replace(/[-\s]/g, ''));
+  return /^0\d{8,9}$/.test(normalizeThaiPhone(p));
 }
 
 function showToast(msg) {

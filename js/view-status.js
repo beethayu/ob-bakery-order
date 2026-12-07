@@ -72,11 +72,11 @@ function renderStatusCards(list) {
         ${(o.items || []).map(it => `• ${esc(it.name)} ${esc(sizeText(it.sizeLabel))} × ${it.qty}`).join('<br>')}${addonSummaryHtml(o.addons)}
       </div>
       <div class="st-total">ยอดรวมทั้งหมด: ${fmt(o.total)} บาท</div>
-      ${dv ? `<div class="st-fee">ค่าจัดส่ง: ${Number(dv.fee) ? fmt(dv.fee) + ' บาท (ชำระวันส่งของ)' : 'ส่งฟรี'}</div>` : ''}
+      ${dv ? `<div class="st-fee">ค่าจัดส่ง: ${isFeeTbd(dv) ? 'รอร้านแจ้งตามระยะจริง' : Number(dv.fee) ? fmt(dv.fee) + ' บาท (ชำระวันส่งของ)' : 'ส่งฟรี'}</div>` : ''}
       ${needDeposit ? `
         ${waitCount > 1
-          ? `<details class="bank-fold"><summary>💳 แสดง QR / เลขบัญชีโอนมัดจำ</summary>${renderBankBox(o.total, o.delivery && o.delivery.fee)}</details>`
-          : renderBankBox(o.total, o.delivery && o.delivery.fee)}
+          ? `<details class="bank-fold"><summary>💳 แสดง QR / เลขบัญชีโอนมัดจำ</summary>${renderBankBox(o.total, o.delivery && o.delivery.fee, isFeeTbd(dv))}</details>`
+          : renderBankBox(o.total, o.delivery && o.delivery.fee, isFeeTbd(dv))}
         <div class="st-tip">โอนแล้วกดปุ่มนี้ แล้ววาง (Paste) รหัสในแชทพร้อมสลิป</div>
         <button type="button" class="btn btn-fb st-chat" onclick="copyAndOpenFbChatFromStatus('${esc(o.code)}')">💬 ก๊อปปี้รหัส + เปิดแชทส่งสลิป</button>
       ` : ''}

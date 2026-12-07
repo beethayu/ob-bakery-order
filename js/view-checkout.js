@@ -31,7 +31,7 @@ function viewCheckout() {
       ${selectedAddons().length ? `<div class="ox-cart-sum">${addonSummaryHtml(selectedAddons())}</div>` : ''}
       ${isDeliv ? `<div style="display:flex;justify-content:space-between;padding-top:6px;font-size:17px;color:var(--muted)">
         <span>ค่าจัดส่ง (ชำระวันส่งของ)</span>
-        <span>${dv.fee ? fmt(dv.fee) + ' บาท' : 'ส่งฟรี'}</span>
+        <span>${deliveryFeeText(dv)}</span>
       </div>` : ''}
     </div>
 
@@ -78,11 +78,13 @@ function viewCheckout() {
         <div class="cust-type-grid">
           ${DELIVERY_CONFIG.zones.map(z => `
             <div class="cust-card ${formState.deliveryZone===z.id?'active':''}" role="button" tabindex="0" onclick="setDeliveryZone('${z.id}')">
-              <h4>${esc(z.name)} · ${z.fee} บ.</h4>
+              <h4>${esc(z.name)}${z.isTbd ? '' : ` · ${z.fee} บ.`}</h4>
               <p>${esc(z.desc)}${z.freeThreshold ? ` · ครบ ${fmt(z.freeThreshold)} บ. ส่งฟรี` : ''}</p>
             </div>`).join('')}
         </div>
-        ${dv.isFree
+        ${dv.isTbd
+          ? `<div class="notice-box notice-amber" style="margin-top:10px">📍 ค่าส่งโซนนี้ร้านจะทักแจ้งตามระยะจริงหลังสั่ง (จ่ายวันส่งของ)</div>`
+          : dv.isFree
           ? `<div class="notice-box notice-green" style="margin-top:10px">🎉 ยอดสั่งครบ ได้ส่งฟรีในโซนนี้</div>`
           : (dv.remainingForFree > 0 ? `<div class="notice-box notice-amber" style="margin-top:10px">สั่งเพิ่มอีก <b>${fmt(dv.remainingForFree)} บาท</b> รับสิทธิ์ส่งฟรี</div>` : '')}
         <label class="field-lbl" style="margin-top:14px">เลือกรอบเวลาจัดส่ง *</label>
@@ -132,12 +134,12 @@ function viewCheckout() {
         </div>
         <div class="cust-card ${formState.customerType==='new'?'active':''}" role="button" tabindex="0" onclick="setCustType('new')">
           <h4>🆕 ลูกค้าใหม่ (มัดจำ ${SHOP_INFO.payment.depositPercent}%)</h4>
-          <p>โอนมัดจำ <b>${fmt(calcDeposit(total))} บาท</b> (${remainLabel(total, isDeliv ? dv.fee : 0)}) แล้วส่งรหัสออเดอร์พร้อมสลิปในแชทเพจ · เลขบัญชีจะขึ้นหลังกดสั่ง</p>
+          <p>โอนมัดจำ <b>${fmt(calcDeposit(total))} บาท</b> (${remainLabel(total, isDeliv ? dv.fee : 0, isDeliv && dv.isTbd)}) แล้วส่งรหัสออเดอร์พร้อมสลิปในแชทเพจ · เลขบัญชีจะขึ้นหลังกดสั่ง</p>
         </div>
       </div>
 
       <button type="button" class="btn btn-green co-submit" id="coSubmit" ${isSubmitting ? 'disabled' : ''} onclick="submitOrder()">
-        ${isSubmitting ? '⏳ กำลังส่งออเดอร์เข้าระบบร้าน...' : `✅ ยืนยันการสั่งจองเค้ก (${fmt(total + dv.fee)} บาท${dv.fee ? ' รวมค่าส่ง' : ''})`}
+        ${isSubmitting ? '⏳ กำลังส่งออเดอร์เข้าระบบร้าน...' : `✅ ยืนยันการสั่งจองเค้ก (${isDeliv && dv.isTbd ? `${fmt(total)} บาท + ค่าส่งรอร้านแจ้ง` : `${fmt(total + dv.fee)} บาท${dv.fee ? ' รวมค่าส่ง' : ''}`})`}
       </button>
     </div>
   </div>`;
@@ -276,7 +278,9 @@ function buildDeliveryInfo(subtotal, address, mapLink) {
     slotId: slot.id,
     slotLabel: `${slot.label} (${slot.time})`,
     address,
-    mapLink
+    mapLink,
+    ...(calc.isTbd ? { feeTbd: true } : {}),
+    ...(distState && distState.status === 'ok' && distState.link === String(mapLink || '').trim() ? { distanceKm: distState.km } : {})
   };
 }
 
@@ -367,11 +371,11 @@ function distBoxHtml() {
   if (d.status === 'loading') return `<div class="dist-box dist-wait">⏳ กำลังเช็กระยะทางจากร้าน...</div>`;
   if (d.status === 'fail') return `<div class="dist-box dist-muted">เช็กระยะจากลิงก์นี้อัตโนมัติไม่ได้ ไม่เป็นไรครับ เลือกโซนเองได้เลย ร้านจะเปิดดูหมุดให้อีกที</div>`;
   const km = d.km.toLocaleString('th-TH', { maximumFractionDigits: 1 });
-  if (!d.zoneId) {
-    return `<div class="dist-box dist-far">⚠️ ห่างร้านประมาณ <b>${km} กม.</b> (ระยะขับรถ) เกินพื้นที่จัดส่งปกติ (${maxDeliveryKm()} กม.)<br>
-      กรุณา <a href="${esc(SHOP_INFO.fbMessengerUrl)}" target="_blank" rel="noopener">ทักแชทร้าน</a> สอบถามค่าส่งก่อนสั่งนะครับ</div>`;
-  }
   const z = DELIVERY_CONFIG.zones.find(x => x.id === d.zoneId);
+  if (!z) return '';
+  if (z.isTbd && formState.deliveryZone === z.id) {
+    return `<div class="dist-box dist-far">📍 ระยะทางขับรถประมาณ <b>${km} กม.</b> (เกิน ${maxDeliveryKm()} กม.) — ระบบปรับเป็นโซน 'รอร้านแจ้งค่าส่ง' แล้ว ร้านจะทักแจ้งค่าส่งตามระยะจริงให้ครับ</div>`;
+  }
   if (formState.deliveryZone !== d.zoneId) {
     return `<div class="dist-box dist-far">📏 หมุดห่างร้านประมาณ <b>${km} กม.</b> ซึ่งตรงกับ <b>${esc(z.name)}</b> แต่ตอนนี้เลือกโซนอื่นอยู่ — ตรวจหมุดอีกครั้ง หรือ <button type="button" class="dist-fix" onclick="setDeliveryZone('${z.id}')">ใช้${esc(z.name)}</button></div>`;
   }

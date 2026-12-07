@@ -98,8 +98,9 @@ function calcDeposit(total) {
 }
 
 // ข้อความ "คงเหลือ" หลังหักมัดจำ (ถ้ามีค่าส่งบอกรวมให้ชัด)
-function remainLabel(total, fee) {
+function remainLabel(total, fee, tbd) {
   const rest = Math.max(0, (Number(total) || 0) - calcDeposit(total));
+  if (tbd) return `คงเหลือ ${fmt(rest)} บ. + ค่าส่ง (รอร้านแจ้ง) จ่ายวันรับเค้ก`;
   fee = Number(fee) || 0;
   return fee > 0 ? `คงเหลือ ${fmt(rest)} บ. + ค่าส่ง ${fmt(fee)} บ. รวม ${fmt(rest + fee)} บ. จ่ายวันรับเค้ก` : `คงเหลือ ${fmt(rest)} บ. จ่ายวันรับเค้ก`;
 }

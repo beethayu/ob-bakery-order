@@ -9,24 +9,37 @@ const DELIVERY_CONFIG = {
   ],
   zones: [
     { id: 'thungkhok', name: 'โซนทุ่งคอก / ใกล้เคียง', desc: 'ระยะไม่เกิน 5 กม.', maxKm: 5, fee: 35, freeThreshold: 600 },
-    { id: 'songphinong', name: 'โซนตัว อ.สองพี่น้อง / นอกเขต', desc: 'ระยะ 5 – 15 กม.', maxKm: 15, fee: 70, freeThreshold: 1200 }
+    { id: 'songphinong', name: 'โซนตัว อ.สองพี่น้อง / นอกเขต', desc: 'ระยะ 5 – 15 กม.', maxKm: 15, fee: 70, freeThreshold: 1200 },
+    // isTbd = ร้านแจ้งค่าส่งทีหลัง · ออเดอร์เก็บ fee: 0 (ตัวเลข ตาม Rules) + feeTbd: true · ห้ามขึ้นว่า "ส่งฟรี"
+    { id: 'far', name: 'ไกลกว่า 15 กม. / ต่างอำเภอ', desc: 'รอร้านเช็กคิววิ่งและแจ้งค่าส่งตามระยะจริง (ไม่มีโปรส่งฟรี)', fee: 0, freeThreshold: 0, isTbd: true }
   ]
 };
 
 // ค่าส่งจากยอดค่าขนม (subtotal ไม่รวมค่าส่ง) · freeThreshold 0 = ไม่มีส่งฟรี
 function calcDeliveryFee(method, zoneId, subtotal) {
-  const none = { fee: 0, isFree: false, remainingForFree: 0, zone: null };
+  const none = { fee: 0, isFree: false, isTbd: false, remainingForFree: 0, zone: null };
   if (method !== 'delivery') return none;
   const zone = DELIVERY_CONFIG.zones.find(z => z.id === zoneId);
   if (!zone) return none;
   const sub = Number(subtotal) || 0;
+  if (zone.isTbd) return { fee: 0, isFree: false, isTbd: true, remainingForFree: 0, zone };
   const hasFree = zone.freeThreshold > 0;
   const isFree = hasFree && sub >= zone.freeThreshold;
-  return { fee: isFree ? 0 : zone.fee, isFree, remainingForFree: hasFree ? Math.max(0, zone.freeThreshold - sub) : 0, zone };
+  return { fee: isFree ? 0 : zone.fee, isFree, isTbd: false, remainingForFree: hasFree ? Math.max(0, zone.freeThreshold - sub) : 0, zone };
 }
 
-// โซนที่ตรงกับระยะขับรถ (km) · เกินทุกโซน = null
+// โซนที่ตรงกับระยะขับรถ (km) · เกินทุกโซนที่มี maxKm = โซนรอร้านแจ้งค่าส่ง (isTbd)
 function zoneForKm(km) {
-  return DELIVERY_CONFIG.zones.slice().sort((a, b) => a.maxKm - b.maxKm).find(z => km <= z.maxKm) || null;
+  return DELIVERY_CONFIG.zones.filter(z => z.maxKm).sort((a, b) => a.maxKm - b.maxKm).find(z => km <= z.maxKm)
+    || DELIVERY_CONFIG.zones.find(z => z.isTbd) || null;
 }
-function maxDeliveryKm() { return Math.max(...DELIVERY_CONFIG.zones.map(z => z.maxKm)); }
+function maxDeliveryKm() { return Math.max(...DELIVERY_CONFIG.zones.filter(z => z.maxKm).map(z => z.maxKm)); }
+
+// ออเดอร์/ข้อมูลจัดส่งนี้ค่าส่งรอร้านแจ้งไหม (ออเดอร์เก่าไม่มี feeTbd → ดู zoneId)
+function isFeeTbd(dv) { return !!(dv && dv.method !== 'pickup' && (dv.feeTbd || dv.isTbd || dv.zoneId === 'far')); }
+// ข้อความค่าส่งสำหรับแสดงผล (ไม่มีวันขึ้น "ส่งฟรี" ถ้ารอร้านแจ้ง)
+function deliveryFeeText(dv, unit) {
+  if (isFeeTbd(dv)) return 'รอร้านแจ้งตามระยะจริง';
+  const f = Number(dv && dv.fee) || 0;
+  return f ? fmt(f) + ' ' + (unit || 'บาท') : 'ส่งฟรี';
+}

@@ -24,9 +24,9 @@ function buildOrderSummaryText(o) {
     o.note ? `หมายเหตุ: ${o.note}` : null,
     '',
     dv ? `${addonTotalOf(o) > 0 ? 'ยอดรวม (เค้ก+ของเสริม)' : 'ค่าเค้ก'}: ${fmt(o.total)} บาท` : `ยอดรวม: ${fmt(o.total)} บาท`,
-    dv ? `ค่าจัดส่ง: ${fee ? fmt(fee) + ' บาท' : 'ส่งฟรี'}` : null,
+    dv ? `ค่าจัดส่ง: ${deliveryFeeText(dv)}${isFeeTbd(dv) && dv.distanceKm ? ` (ระยะขับรถประมาณ ${dv.distanceKm} กม.)` : ''}` : null,
     isNew ? `มัดจำ ${SHOP_INFO.payment.depositPercent}%: ${fmt(deposit)} บาท` : null,
-    `จ่ายวันรับเค้ก: ${fmt((isNew ? remain : (Number(o.total) || 0)) + fee)} บาท`,
+    `จ่ายวันรับเค้ก: ${fmt((isNew ? remain : (Number(o.total) || 0)) + fee)} บาท${isFeeTbd(dv) ? ' + ค่าส่ง (รอร้านแจ้ง)' : ''}`,
     '',
     isNew ? 'ลูกค้าใหม่ — ส่งสลิปโอนมัดจำในแชทนี้ได้เลยครับ' : 'ลูกค้าเก่า — ชำระเงินวันรับเค้กครับ'
   ].filter(x => x != null);
@@ -34,7 +34,7 @@ function buildOrderSummaryText(o) {
 }
 
 // กล่องยอดมัดจำ + เลขบัญชี (ใช้หน้าสรุปรหัส และหน้าเช็กสถานะที่ยังรอโอนมัดจำ)
-function renderBankBox(total, fee) {
+function renderBankBox(total, fee, tbd) {
   const p = SHOP_INFO.payment;
   const deposit = calcDeposit(total);
   const bank = /ไทยพาณิชย์/.test(p.bankName) ? 'SCB' : p.bankName;
@@ -42,7 +42,7 @@ function renderBankBox(total, fee) {
   return `
     <div class="bank-box">
       <div class="bank-head"><span>💳 มัดจำ ${p.depositPercent}%</span><span class="bank-amt">${fmt(deposit)} บาท</span></div>
-      <div class="bank-remain">${remainLabel(total, fee)}</div>
+      <div class="bank-remain">${remainLabel(total, fee, tbd)}</div>
       ${q ? `<div class="pp-box">
         <img class="pp-qr" src="${q}" alt="QR พร้อมเพย์ มัดจำ ${fmt(deposit)} บาท" width="160" height="160">
         <div class="pp-hint">สแกนด้วยแอปธนาคาร ยอด ${fmt(deposit)} บ. ขึ้นเอง · <a class="pp-save" href="${q}" download="OB-มัดจำ-${deposit}.gif">💾 บันทึกรูป QR</a></div>
@@ -119,7 +119,7 @@ function viewDone() {
       </div>
       ${IS_LINE ? `<div class="notice-box notice-blue" style="text-align:left">📱 ถ้าปุ่มแชทไม่เด้งเข้า Messenger ให้ก๊อปปี้รหัสแล้วเปิด Messenger เองครับ</div>` : ''}
       ${isNew ? `
-        ${renderBankBox(o.total, o.delivery && o.delivery.fee)}
+        ${renderBankBox(o.total, o.delivery && o.delivery.fee, isFeeTbd(dv))}
         <div class="done-steps">📌 โอนแล้วกดปุ่มฟ้า → วาง (Paste) ในแชทพร้อมสลิป ร้านจะยืนยันคิวให้ครับ</div>
         <div class="done-btns">
           <button type="button" class="btn btn-fb" style="width:100%;padding:14px;font-size:18px" onclick="openFbChatWithCopy()">
@@ -131,7 +131,7 @@ function viewDone() {
         </div>
       ` : `
         <div class="notice-box notice-green" style="text-align:left">
-          <b>⭐ ขอบคุณลูกค้าประจำครับ!</b> ไม่ต้องทักแชทหรือโอนมัดจำ ร้านได้รับคิวแล้ว เมื่อยืนยันคิวสถานะด้านบนจะอัปเดตทันที ชำระวันรับเค้ก (<b>${formatThaiDate(o.pickupDate)} ${dv ? esc(dv.slotLabel || '') : o.pickupTime + ' น.'}</b>${dv && dv.fee ? ` + ค่าส่ง ${fmt(dv.fee)} บ.` : ''})
+          <b>⭐ ขอบคุณลูกค้าประจำครับ!</b> ไม่ต้องทักแชทหรือโอนมัดจำ ร้านได้รับคิวแล้ว เมื่อยืนยันคิวสถานะด้านบนจะอัปเดตทันที ชำระวันรับเค้ก (<b>${formatThaiDate(o.pickupDate)} ${dv ? esc(dv.slotLabel || '') : o.pickupTime + ' น.'}</b>${isFeeTbd(dv) ? ' + ค่าส่งตามที่ร้านแจ้ง' : dv && dv.fee ? ` + ค่าส่ง ${fmt(dv.fee)} บ.` : ''})
         </div>
         <button type="button" class="btn btn-outline btn-sm" style="width:100%" onclick="copyOrderSummary()">
           📋 ก๊อปปี้สรุปรายการเก็บไว้ดู
@@ -150,7 +150,7 @@ function viewDone() {
           <hr>
           ${o.items.map(it => `• ${esc(it.name)} ${esc(sizeText(it.sizeLabel))} × ${it.qty} = <b>${fmt(it.price * it.qty)} บ.</b>`).join('<br>')}
           ${addonSummaryHtml(o.addons)}
-          ${dv ? `<br>• ค่าจัดส่ง: <b>${dv.fee ? fmt(dv.fee) + ' บ.' : 'ส่งฟรี'}</b> (ชำระวันส่งของ)` : ''}
+          ${dv ? `<br>• ค่าจัดส่ง: <b>${deliveryFeeText(dv, 'บ.')}</b>${isFeeTbd(dv) && dv.distanceKm ? ` (ระยะขับรถประมาณ ${dv.distanceKm} กม.)` : ''} (ชำระวันส่งของ)` : ''}
         </div>
       </details>
 

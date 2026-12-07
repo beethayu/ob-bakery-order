@@ -90,6 +90,8 @@ function orderText_(o) {
   const d = o.delivery || {};
   const isDeliv = d.method === 'delivery';
   const fee = isDeliv ? Number(d.fee) || 0 : 0, total = Number(o.total) || 0;
+  const tbd = isDeliv && (d.feeTbd === true || d.zoneId === 'far');
+  const km = isDeliv && isFinite(Number(d.distanceKm)) && d.distanceKm != null ? Number(d.distanceKm) : null;
   const dep = o.customerType === 'regular' ? 0 : Math.ceil(total * 0.5);
   const slot = String(d.slotLabel || '').replace(/\s*\((.*)\)\s*$/, ' · $1'); // "รอบเช้า (10.00 – 12.00 น.)" → "รอบเช้า · 10.00 – 12.00 น."
   const lines = [
@@ -100,7 +102,8 @@ function orderText_(o) {
     '📞 ' + (o.phone || '-'),
     isDeliv ? '🚗 จัดส่ง ' + thDate_(o.pickupDate) : '🏠 รับเองที่ร้าน ' + thDate_(o.pickupDate) + ' · ' + (o.pickupTime || '') + ' น.',
     isDeliv ? '🕙 ' + slot : null,
-    isDeliv ? '📌 ' + (d.zoneName || '-') : null,
+    isDeliv ? '📌 ' + (d.zoneName || '-') + (km != null ? ' · ขับรถ ~' + km + ' กม.' : '') : null,
+    tbd ? '⚠️ ค่าจัดส่ง: รอร้านประเมิน' + (km != null ? ' (ระยะ ~' + km + ' กม.)' : '') + ' → ทักแจ้งลูกค้า' : null,
     isDeliv ? '📍 ' + (d.address || '-') : null,
     isDeliv && d.mapLink ? '🗺️ ' + d.mapLink : null,
     '',
@@ -109,9 +112,9 @@ function orderText_(o) {
     o.topper && !(o.addons || []).some(a => a.kind === 'free' && String(a.id).indexOf('topper_') === 0) ? '🏷️ ' + o.topper : null,
     o.note ? '📝 ' + o.note : null,
     '',
-    ((o.addons || []).length ? '💰 ค่าเค้ก+ของแถม/เสริม ' : '💰 ค่าเค้ก ') + fmt_(total) + ' บ.' + (isDeliv ? (fee ? ' + ค่าส่ง ' + fmt_(fee) + ' บ.' : ' · ส่งฟรี') : ''),
+    ((o.addons || []).length ? '💰 ค่าเค้ก+ของแถม/เสริม ' : '💰 ค่าเค้ก ') + fmt_(total) + ' บ.' + (isDeliv ? (tbd ? ' + ค่าส่ง (รอร้านแจ้ง)' : fee ? ' + ค่าส่ง ' + fmt_(fee) + ' บ.' : ' · ส่งฟรี') : ''),
     dep ? '💳 มัดจำ 50% ' + fmt_(dep) + ' บ.' : null,
-    '💵 เก็บหน้างาน ' + fmt_(total - dep + fee) + ' บ.'
+    '💵 เก็บหน้างาน ' + fmt_(total - dep + fee) + ' บ.' + (tbd ? ' + ค่าส่งตามที่แจ้ง' : '')
   ].filter(x => x != null).filter((x, i, a) => x !== '' || (a[i - 1] !== '' && i > 0));
   return lines.join('\n').slice(0, 4900);
 }

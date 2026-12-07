@@ -6,6 +6,9 @@
 // เพิ่มคนรับ: แอดเพื่อน OA แล้วพิมพ์ JOIN_CODE ในแชต (ต้องเปิด Webhook ใน LINE Developers ชี้มาที่ URL /exec นี้)
 //   พิมพ์ "หยุดแจ้งเตือน" = เอาตัวเองออก
 
+// เลขเวอร์ชันสคริปต์ (ดูได้ใน /exec และผล checkDist) → เปลี่ยนทุกครั้งที่แก้ จะได้รู้ว่า deploy ตัวไหนอยู่
+const GAS_VER = '2026-12-07c';
+
 // พิกัดร้าน (ต้องตรงกับ SHOP_LOCATION ใน js/data-delivery.js หน้าบ้าน)
 const SHOP_LAT = 14.1862893, SHOP_LNG = 99.9379260;
 
@@ -38,9 +41,9 @@ function doPost(e) {
 // เช็กสถานะ (ไม่เปิดเผย ID): จำนวนคนรับ / ตั้งรหัสเข้าร่วมแล้วหรือยัง / ข้อความล่าสุดที่ webhook ได้รับ
 function doGet(e) {
   const prm = (e && e.parameter) || {};
-  if (prm.action === 'checkDist') return out_(checkDist_(prm));
+  if (prm.action === 'checkDist') return out_(Object.assign(checkDist_(prm), { ver: GAS_VER }));
   const p = PropertiesService.getScriptProperties();
-  return out_({ ok: true, app: 'ob-bakery-notify', recipients: recipients_().length, joinCodeSet: !!p.getProperty('JOIN_CODE'), lastWebhook: p.getProperty('LAST_WEBHOOK') || '' });
+  return out_({ ok: true, app: 'ob-bakery-notify', ver: GAS_VER, recipients: recipients_().length, joinCodeSet: !!p.getProperty('JOIN_CODE'), lastWebhook: p.getProperty('LAST_WEBHOOK') || '' });
 }
 
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }

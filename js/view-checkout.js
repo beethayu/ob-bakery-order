@@ -4,6 +4,7 @@ function viewCheckout() {
   const addonSum = addonTotal();
   const minDate = getMinDateStr();
   const dv = calcDeliveryFee(formState.deliveryMethod, formState.deliveryZone, total);
+  const noZone = formState.deliveryMethod === 'delivery' && !dv.zone; // เลือกจัดส่งแต่ยังไม่มีโซน
   const isDeliv = formState.deliveryMethod === 'delivery';
 
   return `<div class="co">
@@ -31,7 +32,7 @@ function viewCheckout() {
       ${selectedAddons().length ? `<div class="ox-cart-sum">${addonSummaryHtml(selectedAddons())}</div>` : ''}
       ${isDeliv ? `<div style="display:flex;justify-content:space-between;padding-top:6px;font-size:17px;color:var(--muted)">
         <span>ค่าจัดส่ง (ชำระวันส่งของ)</span>
-        <span>${deliveryFeeText(dv)}</span>
+        <span>${noZone ? '<b style="color:#C2410C">กรุณาเลือกโซนจัดส่ง</b>' : deliveryFeeText(dv)}</span>
       </div>` : ''}
     </div>
 
@@ -75,14 +76,16 @@ function viewCheckout() {
 
       ${isDeliv ? `
         <label class="field-lbl" style="margin-top:12px">เลือกโซนจัดส่ง *</label>
-        <div class="cust-type-grid">
+        <div class="cust-type-grid co-zones">
           ${DELIVERY_CONFIG.zones.map(z => `
             <div class="cust-card ${formState.deliveryZone===z.id?'active':''}" role="button" tabindex="0" onclick="setDeliveryZone('${z.id}')">
               <h4>${esc(z.name)}${z.isTbd ? '' : ` · ${z.fee} บ.`}</h4>
               <p>${esc(z.desc)}${z.freeThreshold ? ` · ครบ ${fmt(z.freeThreshold)} บ. ส่งฟรี` : ''}</p>
             </div>`).join('')}
         </div>
-        ${dv.isTbd
+        ${noZone
+          ? `<div class="notice-box notice-amber" style="margin-top:10px">👆 กรุณาเลือกโซนจัดส่ง หรือปักหมุด/กด "ใช้ตำแหน่งตอนนี้" ด้านล่างให้ระบบเลือกให้ครับ</div>`
+          : dv.isTbd
           ? `<div class="notice-box notice-amber" style="margin-top:10px">📍 ค่าส่งโซนนี้ร้านจะทักแจ้งตามระยะจริงหลังสั่ง (จ่ายวันส่งของ)</div>`
           : dv.isFree
           ? `<div class="notice-box notice-green" style="margin-top:10px">🎉 ยอดสั่งครบ ได้ส่งฟรีในโซนนี้</div>`
@@ -134,12 +137,12 @@ function viewCheckout() {
         </div>
         <div class="cust-card ${formState.customerType==='new'?'active':''}" role="button" tabindex="0" onclick="setCustType('new')">
           <h4>🆕 ลูกค้าใหม่ (มัดจำ ${SHOP_INFO.payment.depositPercent}%)</h4>
-          <p>โอนมัดจำ <b>${fmt(calcDeposit(total))} บาท</b> (${remainLabel(total, isDeliv ? dv.fee : 0, isDeliv && dv.isTbd)}) แล้วส่งรหัสออเดอร์พร้อมสลิปในแชทเพจ · เลขบัญชีจะขึ้นหลังกดสั่ง</p>
+          <p>โอนมัดจำ <b>${fmt(calcDeposit(total))} บาท</b> (${noZone ? `คงเหลือ ${fmt(Math.max(0, total - calcDeposit(total)))} บ. + ค่าส่ง จ่ายวันรับเค้ก` : remainLabel(total, isDeliv ? dv.fee : 0, isDeliv && dv.isTbd)}) แล้วส่งรหัสออเดอร์พร้อมสลิปในแชทเพจ · เลขบัญชีจะขึ้นหลังกดสั่ง</p>
         </div>
       </div>
 
       <button type="button" class="btn btn-green co-submit" id="coSubmit" ${isSubmitting ? 'disabled' : ''} onclick="submitOrder()">
-        ${isSubmitting ? '⏳ กำลังส่งออเดอร์เข้าระบบร้าน...' : `📋 ตรวจสอบข้อมูลก่อนสั่งจอง (${isDeliv && dv.isTbd ? `${fmt(total)} บาท + ค่าส่งรอร้านแจ้ง` : `${fmt(total + dv.fee)} บาท${dv.fee ? ' รวมค่าส่ง' : ''}`})`}
+        ${isSubmitting ? '⏳ กำลังส่งออเดอร์เข้าระบบร้าน...' : `📋 ตรวจสอบข้อมูลก่อนสั่งจอง (${noZone ? `${fmt(total)} บาท ยังไม่รวมค่าส่ง` : isDeliv && dv.isTbd ? `${fmt(total)} บาท + ค่าส่งรอร้านแจ้ง` : `${fmt(total + dv.fee)} บาท${dv.fee ? ' รวมค่าส่ง' : ''}`})`}
       </button>
     </div>
   </div>`;
@@ -204,6 +207,11 @@ function collectOrderForm() {
   const isDeliv = formState.deliveryMethod === 'delivery';
   const addrVal = (document.getElementById('fAddr') ? document.getElementById('fAddr').value : formState.deliveryAddress).trim();
   const mapVal = (document.getElementById('fMap') ? document.getElementById('fMap').value : formState.deliveryMap).trim();
+  if (isDeliv && !DELIVERY_CONFIG.zones.some(z => z.id === formState.deliveryZone)) {
+    const zc = document.querySelector('.co-zones') || document.getElementById('fMap');
+    if (zc) zc.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return alert('กรุณาเลือกโซนจัดส่ง (หรือกดปักหมุดเพื่อให้ระบบเลือกให้) ครับ');
+  }
   if (isDeliv && !addrVal) return alert('กรุณากรอกที่อยู่หรือจุดสังเกตสำหรับจัดส่งครับ');
   if (isDeliv && mapVal && !/^https?:\/\//i.test(mapVal)) return alert('ลิงก์ปักหมุดต้องขึ้นต้นด้วย http:// หรือ https:// ครับ (หรือเว้นว่างไว้)');
   if (!nameVal) return alert('กรุณากรอกชื่อผู้สั่งครับ');

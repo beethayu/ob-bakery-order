@@ -22,7 +22,7 @@ let formState = {
   fbName: '',
   customerType: 'new', // 'regular' | 'new'
   deliveryMethod: 'pickup', // 'pickup' | 'delivery'
-  deliveryZone: DELIVERY_CONFIG.zones[0].id,
+  deliveryZone: '', // ยังไม่เลือกโซน (ห้ามตั้งค่าเริ่มต้น ไม่งั้นลูกค้าไกลได้ราคาโซนใกล้/ส่งฟรี) · ปักหมุดแล้วระบบเลือกให้
   deliverySlot: DELIVERY_CONFIG.timeSlots[0].id,
   deliveryAddress: '',
   deliveryMap: '',

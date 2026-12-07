@@ -58,6 +58,7 @@ function renderStatusCards(list) {
   const waitCount = list.filter(needDep).length;
   return list.map(o => {
     const needDeposit = needDep(o);
+    const dv = o.delivery && o.delivery.method === 'delivery' ? o.delivery : null;
     return `
     <div class="card st-card">
       <div class="st-top">
@@ -65,12 +66,13 @@ function renderStatusCards(list) {
         <span class="pill" style="${getStatusBadgeStyle(o.status)}">${esc(o.status)}</span>
       </div>
       <div class="st-meta">
-        ผู้สั่ง: <b>${esc(o.name)}</b> (${o.customerType==='regular'?'⭐ ลูกค้าเก่า':'🆕 ลูกค้าใหม่'}) • รับ <b>${formatThaiDate(o.pickupDate)} ${o.pickupTime} น.</b>
+        ผู้สั่ง: <b>${esc(o.name)}</b> (${o.customerType==='regular'?'⭐ ลูกค้าเก่า':'🆕 ลูกค้าใหม่'}) • ${dv ? `🚗 จัดส่ง <b>${formatThaiDate(o.pickupDate)} ${esc(dv.slotLabel || '')}</b>` : `รับ <b>${formatThaiDate(o.pickupDate)} ${o.pickupTime} น.</b>`}
       </div>
       <div class="st-items">
         ${(o.items || []).map(it => `• ${esc(it.name)} ${esc(sizeText(it.sizeLabel))} × ${it.qty}`).join('<br>')}${addonSummaryHtml(o.addons)}
       </div>
       <div class="st-total">ยอดรวมทั้งหมด: ${fmt(o.total)} บาท</div>
+      ${dv ? `<div class="st-fee">ค่าจัดส่ง: ${Number(dv.fee) ? fmt(dv.fee) + ' บาท (ชำระวันส่งของ)' : 'ส่งฟรี'}</div>` : ''}
       ${needDeposit ? `
         ${waitCount > 1
           ? `<details class="bank-fold"><summary>💳 แสดง QR / เลขบัญชีโอนมัดจำ</summary>${renderBankBox(o.total, o.delivery && o.delivery.fee)}</details>`

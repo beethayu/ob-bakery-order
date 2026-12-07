@@ -11,7 +11,7 @@ function viewCheckout() {
       <button class="btn btn-outline btn-sm" onclick="showTab('shop')">← กลับไปเลือกเค้กเพิ่ม</button>
     </div>
 
-    <div class="card">
+    <div class="card" id="coCart">
       <h2 style="margin:0 0 12px;color:var(--primary-dark)">🛒 1. ตรวจสอบรายการเค้กในตะกร้า</h2>
       ${cart.map((c, idx) => `
         <div class="cart-row">
@@ -57,11 +57,11 @@ function viewCheckout() {
 
       <div class="co-grid2">
         <div class="${isDeliv ? 'co-full' : ''}">
-          <label class="field-lbl" for="fDate">${isDeliv ? 'วันที่ต้องการให้ส่งเค้ก *' : 'วันที่ต้องการรับเค้ก *'}</label>
+          <label class="field-lbl" for="fDate">${isDeliv ? 'วันจัดส่ง *' : 'วันรับเค้ก *'}</label>
           <input type="date" id="fDate" min="${minDate}" value="${formState.pickupDate < minDate ? minDate : formState.pickupDate}" onchange="formState.pickupDate=this.value;updateDateWarn()">
         </div>
         <div ${isDeliv ? 'hidden' : ''}>
-          <label class="field-lbl" for="fTime">เวลารับเค้กโดยประมาณ *</label>
+          <label class="field-lbl" for="fTime">เวลารับเค้ก *</label>
           <select id="fTime" onchange="formState.pickupTime=this.value">
             ${['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00'].map(t =>
               `<option value="${t}" ${formState.pickupTime===t?'selected':''}>${t} น.</option>`
@@ -124,7 +124,7 @@ function viewCheckout() {
       </div>
 
       <label class="field-lbl" style="margin-top:16px">4. เลือกประเภทลูกค้า *</label>
-      <div class="cust-type-grid">
+      <div class="cust-type-grid" id="coCustType">
         <div class="cust-card ${formState.customerType==='regular'?'active':''}" role="button" tabindex="0" onclick="setCustType('regular')">
           <h4>⭐ ลูกค้าเก่า (เคยสั่งแล้ว)</h4>
           <p>ไม่ต้องทักแชท ไม่ต้องโอนมัดจำ รอร้านกดยืนยันคิว แล้วชำระเงินวันรับเค้กได้เลย</p>
@@ -135,11 +135,22 @@ function viewCheckout() {
         </div>
       </div>
 
-      <button type="button" class="btn btn-green co-submit" ${isSubmitting ? 'disabled' : ''} onclick="submitOrder()">
+      <button type="button" class="btn btn-green co-submit" id="coSubmit" ${isSubmitting ? 'disabled' : ''} onclick="submitOrder()">
         ${isSubmitting ? '⏳ กำลังส่งออเดอร์เข้าระบบร้าน...' : `✅ ยืนยันการสั่งจองเค้ก (${fmt(total + dv.fee)} บาท${dv.fee ? ' รวมค่าส่ง' : ''})`}
       </button>
     </div>
   </div>`;
+}
+
+// อัปเดตเฉพาะส่วนยอดเงิน (ตะกร้า / ประเภทลูกค้า / ปุ่มสั่ง) โดยไม่แตะช่องที่ลูกค้ากำลังพิมพ์
+function refreshCheckoutParts() {
+  if (currentTab !== 'checkout') return;
+  const tmp = document.createElement('div');
+  tmp.innerHTML = viewCheckout();
+  ['coCart', 'coCustType', 'coSubmit', 'oxQty_candle_number'].forEach(id => {
+    const live = document.getElementById(id), fresh = tmp.querySelector('#' + id);
+    if (live && fresh) live.innerHTML = fresh.innerHTML;
+  });
 }
 
 function changeCartQty(idx, delta) {

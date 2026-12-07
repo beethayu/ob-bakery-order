@@ -23,10 +23,10 @@ function buildOrderSummaryText(o) {
     hasTopperAddon(o) ? null : `ป้ายหน้าเค้ก: ${o.topper}`,
     o.note ? `หมายเหตุ: ${o.note}` : null,
     '',
-    dv ? `ค่าเค้ก: ${fmt(o.total)} บาท` : `ยอดรวม: ${fmt(o.total)} บาท`,
+    dv ? `${addonTotalOf(o) > 0 ? 'ยอดรวม (เค้ก+ของเสริม)' : 'ค่าเค้ก'}: ${fmt(o.total)} บาท` : `ยอดรวม: ${fmt(o.total)} บาท`,
     dv ? `ค่าจัดส่ง: ${fee ? fmt(fee) + ' บาท' : 'ส่งฟรี'}` : null,
     isNew ? `มัดจำ ${SHOP_INFO.payment.depositPercent}%: ${fmt(deposit)} บาท` : null,
-    `จ่ายวันรับเค้ก: ${fmt(remain + fee)} บาท`,
+    `จ่ายวันรับเค้ก: ${fmt((isNew ? remain : (Number(o.total) || 0)) + fee)} บาท`,
     '',
     isNew ? 'ลูกค้าใหม่ — ส่งสลิปโอนมัดจำในแชทนี้ได้เลยครับ' : 'ลูกค้าเก่า — ชำระเงินวันรับเค้กครับ'
   ].filter(x => x != null);
@@ -131,7 +131,7 @@ function viewDone() {
         </div>
       ` : `
         <div class="notice-box notice-green" style="text-align:left">
-          <b>⭐ ขอบคุณลูกค้าประจำครับ!</b> ไม่ต้องทักแชทหรือโอนมัดจำ ร้านได้รับคิวแล้ว เมื่อยืนยันคิวสถานะด้านบนจะอัปเดตทันที ชำระวันรับเค้ก (<b>${formatThaiDate(o.pickupDate)} ${o.pickupTime} น.</b>)
+          <b>⭐ ขอบคุณลูกค้าประจำครับ!</b> ไม่ต้องทักแชทหรือโอนมัดจำ ร้านได้รับคิวแล้ว เมื่อยืนยันคิวสถานะด้านบนจะอัปเดตทันที ชำระวันรับเค้ก (<b>${formatThaiDate(o.pickupDate)} ${dv ? esc(dv.slotLabel || '') : o.pickupTime + ' น.'}</b>${dv && dv.fee ? ` + ค่าส่ง ${fmt(dv.fee)} บ.` : ''})
         </div>
         <button type="button" class="btn btn-outline btn-sm" style="width:100%" onclick="copyOrderSummary()">
           📋 ก๊อปปี้สรุปรายการเก็บไว้ดู

@@ -36,6 +36,7 @@ function selectedAddons() {
   return out;
 }
 function addonAmount(a) { return a.amount != null ? Number(a.amount) || 0 : (Number(a.price) || 0) * (Number(a.qty) || 0); }
+function addonTotalOf(o) { return ((o && o.addons) || []).reduce((s, a) => s + addonAmount(a), 0); }
 function addonTotal() { return selectedAddons().reduce((s, a) => s + addonAmount(a), 0); }
 function cartGoodsTotal() { return cart.reduce((s, c) => s + c.price * c.qty, 0) + addonTotal(); }
 
@@ -86,20 +87,18 @@ function changeAddon(id, d) {
   }
 }
 // พิมพ์ตัวเลขเทียน: เก็บเฉพาะตัวเลข · ตอนพิมพ์เสร็จ (change) ปรับจำนวนเทียนให้เท่าจำนวนหลัก
+// พิมพ์ตัวเลขเทียน: เก็บเฉพาะตัวเลข + ปรับจำนวนเทียน = จำนวนหลักทันที
+// ไม่ render() ทั้งหน้า (ไม่งั้นบน iPhone ตอนแตะปุ่ม/ช่องถัดไป การแตะครั้งแรกหาย) → อัปเดตเฉพาะจุดที่เกี่ยว (refreshCheckoutParts)
 function inputCandleDigits(el) {
   const v = el.value.replace(/[^0-9]/g, '').slice(0, 6);
   if (el.value !== v) el.value = v;
   formState.candleDigits = v;
-}
-let committingDigits = false; // กันวาดหน้าซ้อน (วาดใหม่ทำให้ช่องหลุดโฟกัส → สั่ง change ซ้ำ)
-function commitCandleDigits(el) {
-  if (committingDigits) return;
-  committingDigits = true;
-  try {
-    inputCandleDigits(el);
-    if (formState.candleDigits) formState.addons.candle_number = formState.candleDigits.length;
-    render();
-  } finally { committingDigits = false; }
+  if (v) formState.addons.candle_number = v.length;
+  const box = el.closest('.ox-digits');
+  if (box) box.classList.toggle('need', !v);
+  const msg = document.getElementById('oxNeedMsg');
+  if (msg) msg.hidden = !!v;
+  if (typeof refreshCheckoutParts === 'function') refreshCheckoutParts();
 }
 // ตรวจก่อนสั่ง: คืนข้อความผิดพลาด หรือ '' ถ้าผ่าน
 function addonValidateMsg() {
@@ -123,7 +122,7 @@ function addonQtyHtml(a) {
   const q = addonQty(a.id);
   return `<div class="ox-qty">
       <button type="button" class="ox-qb" aria-label="ลด ${esc(a.short)}" onclick="changeAddon('${a.id}', -1)"${q ? '' : ' disabled'}>−</button>
-      <b>${q}</b>
+      <b id="oxQty_${a.id}">${q}</b>
       <button type="button" class="ox-qb" aria-label="เพิ่ม ${esc(a.short)}" onclick="changeAddon('${a.id}', 1)">+</button>
     </div>`;
 }
@@ -162,8 +161,8 @@ function digitsBoxHtml() {
   const dg = formState.candleDigits || '';
   return `<div class="ox-digits${dg ? '' : ' need'}">
         <label for="fCandleDigits">🔢 อยากได้เลขอะไรบนเทียน? * <span class="ox-sub">(เลข 1 ตัว = เทียน 1 ตัว)</span></label>
-        <input id="fCandleDigits" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="เช่น 35 หรือ 2027" value="${esc(dg)}" oninput="inputCandleDigits(this)" onchange="commitCandleDigits(this)">
-        ${dg ? '' : '<div class="ox-need-msg">⚠️ ยังไม่ได้ใส่เลข — ร้านต้องรู้เลขก่อนถึงจะสั่งได้ครับ</div>'}
+        <input id="fCandleDigits" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="เช่น 35 หรือ 2027" value="${esc(dg)}" oninput="inputCandleDigits(this)">
+        <div class="ox-need-msg" id="oxNeedMsg"${dg ? ' hidden' : ''}>⚠️ ยังไม่ได้ใส่เลข — ร้านต้องรู้เลขก่อนถึงจะสั่งได้ครับ</div>
       </div>`;
 }
 

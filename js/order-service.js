@@ -142,7 +142,6 @@ async function loadClosedDates() {
     const today = getMinDateStr(); // ก่อนวันนี้+2 สั่งไม่ได้อยู่แล้ว ไม่ต้องโชว์
     closedDates = ((s.exists && s.data().closedDates) || []).filter(d => typeof d === 'string' && d >= today).sort();
     dailyQuotaCakes = Math.max(0, Number(s.exists && s.data().dailyQuotaCakes) || 0);
-    if (currentTab === 'checkout') refreshQuota();
     if (currentTab === 'checkout') { updateDateWarn(); const l = document.getElementById('closedList'); if (l) l.outerHTML = closedListHtml(); }
   } catch (e) { console.warn('closedDates', e); }
 }

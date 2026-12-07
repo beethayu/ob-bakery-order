@@ -680,3 +680,5 @@
   .ox-need-msg { margin-top: 6px; font-size: 13.5px; font-weight: 700; color: #B91C1C; }
   .ox-detail { font-size: 12.5px; line-height: 1.4; color: #6B4A33; margin-top: 5px; }
   .lb-detail { margin-top: 2px; font-size: 14.5px; color: var(--muted); }
+  @media (max-width: 520px) { .co-grid2 input[type="date"] { padding: 10px 8px; } }
+  .st-fee { font-size: 14px; color: var(--muted); margin-top: 2px; }

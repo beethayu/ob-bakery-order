@@ -79,7 +79,7 @@ function renderStatusCards(list) {
         <span class="pill" style="${getStatusBadgeStyle(o.status)}">${esc(o.status)}</span>
       </div>
       <div class="st-meta">
-        ผู้สั่ง: <b>${esc(o.name)}</b> (${o.customerType==='regular'?'⭐ ลูกค้าเก่า':'🆕 ลูกค้าใหม่'})
+        ผู้สั่ง: <b>${esc(o.name)}</b> (${isOrgOrder(o) ? '🏫 หน่วยงาน/โรงเรียน' : o.customerType==='regular'?'⭐ ลูกค้าเก่า':'🆕 ลูกค้าใหม่'})
       </div>
       <div class="st-how">${dv
         ? `🚗 จัดส่ง <b>${formatThaiDate(o.pickupDate)} ${esc(dv.slotLabel || '')}</b><div class="st-zone">📍 ${esc(dv.zoneName || '-')}${dv.distanceKm ? ` (ประมาณ ${esc(String(dv.distanceKm))} กม.)` : ''}</div>`

@@ -7,7 +7,7 @@
 //   พิมพ์ "หยุดแจ้งเตือน" = เอาตัวเองออก
 
 // เลขเวอร์ชันสคริปต์ (ดูได้ใน /exec และผล checkDist) → เปลี่ยนทุกครั้งที่แก้ จะได้รู้ว่า deploy ตัวไหนอยู่
-const GAS_VER = '2026-12-07d';
+const GAS_VER = '2026-12-07e';
 
 // ค่าส่งแนะนำโซนไกล (ต้องตรงกับ FAR_FEE ใน js/data-delivery.js)
 const FAR_FEE = { BASE_KM: 15, BASE_FEE: 70, EXTRA_KM_RATE: 5, MAX_AUTO_KM: 50 };
@@ -105,10 +105,17 @@ function orderText_(o) {
   const km = isDeliv && isFinite(Number(d.distanceKm)) && d.distanceKm != null ? Number(d.distanceKm) : null;
   const sug = tbd ? (Number(d.suggestedFee) || suggestFeeForKm_(km)) : null;
   const dep = o.customerType === 'regular' ? 0 : Math.ceil(total * 0.5);
+  // แท็กใน note จากหน้าบ้าน: [หน่วยงาน/โรงเรียน] · [ต้องการบิลเงินสด: …] → แยกบรรทัด ไม่โชว์วงเล็บดิบ
+  const rawNote = String(o.note || '');
+  const org = rawNote.indexOf('[หน่วยงาน/โรงเรียน]') >= 0;
+  const rm = rawNote.match(/\[ต้องการบิลเงินสด:\s*([^\]]+)\]/);
+  const receipt = rm ? rm[1].trim() : '';
+  const note = rawNote.split('[หน่วยงาน/โรงเรียน]').join(' ').replace(/\[ต้องการบิลเงินสด:[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim();
   const slot = String(d.slotLabel || '').replace(/\s*\((.*)\)\s*$/, ' · $1'); // "รอบเช้า (10.00 – 12.00 น.)" → "รอบเช้า · 10.00 – 12.00 น."
   const lines = [
     '🔔 ออเดอร์ใหม่ ' + o.code,
-    o.customerType === 'regular' ? '⭐ ลูกค้าเก่า' : '🆕 ลูกค้าใหม่ · รอโอนมัดจำ',
+    org ? '🏫 หน่วยงาน / โรงเรียน' : o.customerType === 'regular' ? '⭐ ลูกค้าเก่า' : '🆕 ลูกค้าใหม่ · รอโอนมัดจำ',
+    receipt ? '🧾 บิลเงินสด: ' + receipt : null,
     '',
     '👤 ' + (o.name || '-'),
     '📞 ' + (o.phone || '-'),
@@ -122,7 +129,7 @@ function orderText_(o) {
     ...(o.items || []).map(it => '• ' + it.name + ' ' + sizeText_(it.sizeLabel) + ' × ' + it.qty),
     ...addonLines_(o.addons),
     o.topper && !(o.addons || []).some(a => a.kind === 'free' && String(a.id).indexOf('topper_') === 0) ? '🏷️ ' + o.topper : null,
-    o.note ? '📝 ' + o.note : null,
+    note ? '📝 ' + note : null,
     '',
     ((o.addons || []).length ? '💰 ค่าเค้ก+ของแถม/เสริม ' : '💰 ค่าเค้ก ') + fmt_(total) + ' บ.' + (isDeliv ? (tbd ? ' + ค่าส่ง (รอร้านแจ้ง)' : fee ? ' + ค่าส่ง ' + fmt_(fee) + ' บ.' : ' · ส่งฟรี') : ''),
     dep ? '💳 มัดจำ 50% ' + fmt_(dep) + ' บ.' : null,

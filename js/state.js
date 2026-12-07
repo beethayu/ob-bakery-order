@@ -20,7 +20,7 @@ let formState = {
   name: '',
   phone: '',
   fbName: '',
-  customerType: 'new', // 'regular' | 'new'
+  customerType: 'new', // 'new' | 'regular' | 'org' (org = โรงเรียน/หน่วยงาน → ส่งเข้า Firestore เป็น 'regular' + แท็กใน note)
   deliveryMethod: 'pickup', // 'pickup' | 'delivery'
   deliveryZone: '', // ยังไม่เลือกโซน (ห้ามตั้งค่าเริ่มต้น ไม่งั้นลูกค้าไกลได้ราคาโซนใกล้/ส่งฟรี) · ปักหมุดแล้วระบบเลือกให้
   deliverySlot: DELIVERY_CONFIG.timeSlots[0].id,
@@ -153,4 +153,17 @@ function getStatusBadgeStyle(status) {
   if (st.includes('ยกเลิก')) return 'background:var(--red-soft);color:var(--red);border:none';
   if (st.includes('กำลังทำ')) return 'background:#DBEAFE;color:#1D4ED8;border:none';
   return 'background:var(--accent-soft);color:#92400E;border:none';
+}
+
+
+// ===== แท็กใน note (ไม่สร้าง field ใหม่ กันติด firestore.rules) =====
+const ORG_TAG = '[หน่วยงาน/โรงเรียน]';
+function isOrgOrder(o) { return String((o && o.note) || '').includes(ORG_TAG); }
+function extractReceiptName(note) {
+  const m = String(note || '').match(/\[ต้องการบิลเงินสด:\s*([^\]]+)\]/);
+  return m ? m[1].trim() : '';
+}
+// หมายเหตุที่ลูกค้าพิมพ์เอง (ตัดแท็กระบบออก)
+function cleanNote(note) {
+  return String(note || '').split(ORG_TAG).join(' ').replace(/\[ต้องการบิลเงินสด:[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim();
 }

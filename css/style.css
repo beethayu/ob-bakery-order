@@ -734,3 +734,10 @@
     input.is-invalid, select.is-invalid, textarea.is-invalid { font-size: 16px; }
     .ox-digits input.is-invalid { font-size: 20px; }
   }
+
+  /* ประเภทลูกค้า 3 การ์ด */
+  @media (min-width: 700px) { .co-cust3 { grid-template-columns: repeat(3, 1fr); } }
+
+  /* กันหน้าเว็บขยับซ้าย-ขวาตอนเปิด/ปิดป๊อปอัป (Windows: แถบเลื่อนหายตอน overflow hidden) */
+  html { scrollbar-gutter: stable; }
+  .in-cart[hidden] { display: none; }

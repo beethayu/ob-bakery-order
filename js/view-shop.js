@@ -31,14 +31,14 @@ function viewShop() {
         const closed = itemClosedMsg(item);
         const inCart = cart.filter(c => c.menuId === item.id).reduce((n, c) => n + c.qty, 0);
         return `
-          <div class="menu-card${closed ? ' closed' : ''}" role="button" tabindex="0" onclick="openMenuSheet('${item.id}')" onkeydown="if(event.key==='Enter')openMenuSheet('${item.id}')">
+          <div class="menu-card${closed ? ' closed' : ''}" id="mc_${item.id}" role="button" tabindex="0" onclick="openMenuSheet('${item.id}')" onkeydown="if(event.key==='Enter')openMenuSheet('${item.id}')">
             <div class="menu-img-wrap">
               ${item.photo
                 ? `<img src="${item.photo}" alt="${esc(item.name)}">`
                 : `<div class="menu-placeholder">${item.emoji || '🎂'}</div>`
               }
               ${item.badge ? `<span class="tag-best">${item.badge}</span>` : ''}
-              ${inCart ? `<span class="in-cart">🛒 ในตะกร้า ×${inCart}</span>` : ''}
+              <span class="in-cart" ${inCart ? '' : 'hidden'}>🛒 ในตะกร้า ×${inCart}</span>
             </div>
             <div class="menu-body">
               <h3 class="menu-title">${esc(item.name)}</h3>
@@ -60,6 +60,8 @@ function paintMenuSheet() {
   let el = document.getElementById('menuSheet');
   const item = menuSheetId && MENU_ITEMS.find(m => m.id === menuSheetId);
   if (!item) { if (el) el.remove(); document.body.classList.remove('sheet-open'); return; }
+  // เปิดค้างเมนูเดิมอยู่ = ไม่วาดใหม่ทั้งก้อน (กันแอนิเมชันเด้งซ้ำ/รูปกระพริบ) → ใช้ syncMenuSheet
+  if (el && el.dataset.item === item.id) { syncMenuSheet(item); return; }
   if (!el) {
     el = document.createElement('div');
     el.id = 'menuSheet';
@@ -68,6 +70,7 @@ function paintMenuSheet() {
     document.body.appendChild(el);
   }
   document.body.classList.add('sheet-open');
+  el.dataset.item = item.id;
   const cur = selectedOption[item.id] || 0;
   const closed = itemClosedMsg(item);
   el.innerHTML = `
@@ -83,21 +86,35 @@ function paintMenuSheet() {
       ${item.seasons ? `<div class="season-note">🧧 รับออเดอร์เฉพาะ: ${item.seasons.map(s => `<b>${s.label}</b> ${esc(formatThaiDate(s.from))} – ${esc(formatThaiDate(s.to))}`).join(" · ")}</div>` : ""}
       <div class="size-grid">
         ${item.options.map((opt, idx) => `
-          <button type="button" class="size-btn ${cur === idx ? 'active' : ''}" onclick="selectMenuOpt('${item.id}', ${idx})">
+          <button type="button" class="size-btn ${cur === idx ? 'active' : ''}" data-idx="${idx}" onclick="selectMenuOpt('${item.id}', ${idx})">
             <span class="sz-lbl">${esc(opt.label)}</span>
             <span class="sz-pr">${fmt(opt.price)}.-</span>
           </button>`).join('')}
       </div>
       ${closed
         ? `<button type="button" class="btn btn-primary sheet-add" disabled style="opacity:.55">${closed}</button>`
-        : `<button type="button" class="btn btn-primary sheet-add" onclick="addToCart('${item.id}'); closeMenuSheet()">+ ใส่ตะกร้า (${fmt(item.options[cur].price)} บ.)</button>`}
+        : `<button type="button" class="btn btn-primary sheet-add" onclick="addFromSheet('${item.id}')">+ ใส่ตะกร้า (${fmt(item.options[cur].price)} บ.)</button>`}
     </div>`;
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && menuSheetId) closeMenuSheet(); });
 
+// สลับขนาดในป๊อปอัป: แก้เฉพาะปุ่มที่เลือก + ราคาบนปุ่มใส่ตะกร้า
+function syncMenuSheet(item) {
+  const el = document.getElementById('menuSheet');
+  if (!el) return;
+  const cur = selectedOption[item.id] || 0;
+  el.querySelectorAll('.size-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.idx) === cur));
+  const add = el.querySelector('.sheet-add:not([disabled])');
+  if (add) add.textContent = `+ ใส่ตะกร้า (${fmt(item.options[cur].price)} บ.)`;
+}
 function selectMenuOpt(menuId, idx) {
   selectedOption[menuId] = idx;
   if (menuSheetId === menuId) paintMenuSheet(); else render();
+}
+// ใส่ตะกร้าจากป๊อปอัป: ปิดป๊อปอัปก่อน แล้วอัปเดตเฉพาะป้ายบนการ์ด + แถบตะกร้า (ไม่วาดหน้าใหม่ ไม่กระชากจอ)
+function addFromSheet(menuId) {
+  closeMenuSheet();
+  addToCart(menuId);
 }
 
 function addToCart(menuId) {
@@ -110,7 +127,14 @@ function addToCart(menuId) {
   if (found) found.qty += 1;
   else cart.push({ key, menuId, name: item.name, sizeLabel: opt.label, size: opt.size, price: opt.price, qty: 1 });
   showToast(`เพิ่ม "${item.name} (${opt.label})" ลงตะกร้าแล้ว`);
-  render();
+  if (currentTab === 'shop' && document.getElementById('mc_' + menuId)) refreshShopBadge(menuId);
+  else render();
+}
+function refreshShopBadge(menuId) {
+  const n = cart.filter(c => c.menuId === menuId).reduce((s, c) => s + c.qty, 0);
+  const b = document.querySelector(`#mc_${menuId} .in-cart`);
+  if (b) { b.hidden = !n; b.textContent = `🛒 ในตะกร้า ×${n}`; }
+  updateFloatingBar();
 }
 
 // เมนูที่ปิดรับอยู่ตอนนี้ → คืนข้อความบนปุ่ม (ว่าง = สั่งได้)
@@ -133,7 +157,7 @@ function cartSheetQty(idx, d) {
   if (!cart[idx]) return;
   cart[idx].qty += d;
   if (cart[idx].qty <= 0) cart.splice(idx, 1);
-  render();
+  if (currentTab === 'shop') MENU_ITEMS.forEach(m => refreshShopBadge(m.id)); else render();
   paintCartSheet();
 }
 function cartSheetGo() { cartSheetOpen = false; paintCartSheet(); goToCheckout(); }

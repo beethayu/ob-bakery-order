@@ -100,7 +100,7 @@ function viewCheckout() {
             </div>`).join('')}
         </div>
         <label class="field-lbl" style="margin-top:14px">ที่อยู่ / จุดสังเกต *</label>
-        <textarea id="fAddr" rows="2" maxlength="300" placeholder="เช่น บ้านเลขที่ หมู่บ้าน ซอย หรือจุดสังเกตใกล้เคียง" oninput="formState.deliveryAddress=this.value">${esc(formState.deliveryAddress)}</textarea>
+        <textarea id="fAddr" rows="2" maxlength="300" placeholder="${formState.customerType === 'org' ? 'เช่น โรงเรียนวัดทุ่งคอก (ส่งที่ห้องพักครู / ห้องธุรการ / ป้อมยาม)' : 'เช่น บ้านเลขที่ หมู่บ้าน ซอย หรือจุดสังเกตใกล้เคียง'}" oninput="formState.deliveryAddress=this.value">${esc(formState.deliveryAddress)}</textarea>
         <label class="field-lbl" style="margin-top:10px">ลิงก์ปักหมุด Google Maps (ถ้ามี)</label>
         <input type="url" id="fMap" maxlength="300" style="min-height:44px" value="${esc(formState.deliveryMap)}" placeholder="วางลิงก์จาก Google Maps เพื่อความแม่นยำ" oninput="formState.deliveryMap=this.value;scheduleDistCheck()">
         <div class="co-grid2 co-mapbtns">
@@ -136,14 +136,18 @@ function viewCheckout() {
       </div>
 
       <label class="field-lbl" style="margin-top:16px">4. เลือกประเภทลูกค้า *</label>
-      <div class="cust-type-grid" id="coCustType">
-        <div class="cust-card ${formState.customerType==='regular'?'active':''}" role="button" tabindex="0" onclick="setCustType('regular')">
-          <h4>⭐ ลูกค้าเก่า / ข้าราชการ-โรงเรียน</h4>
-          <p>ไม่ต้องทักแชท ไม่ต้องโอนมัดจำ รอร้านกดยืนยันคิว แล้วชำระเงินวันรับเค้กได้เลย</p>
-        </div>
+      <div class="cust-type-grid co-cust3" id="coCustType">
         <div class="cust-card ${formState.customerType==='new'?'active':''}" role="button" tabindex="0" onclick="setCustType('new')">
           <h4>🆕 ลูกค้าใหม่ (มัดจำ ${SHOP_INFO.payment.depositPercent}%)</h4>
           <p>โอนมัดจำ <b>${fmt(calcDeposit(total))} บาท</b> (${noZone ? `คงเหลือ ${fmt(Math.max(0, total - calcDeposit(total)))} บ. + ค่าส่ง จ่ายวันรับเค้ก` : remainLabel(total, isDeliv ? dv.fee : 0, isDeliv && dv.isTbd)}) แล้วส่งรหัสออเดอร์พร้อมสลิปในแชทเพจ · เลขบัญชีจะขึ้นหลังกดสั่ง</p>
+        </div>
+        <div class="cust-card ${formState.customerType==='regular'?'active':''}" role="button" tabindex="0" onclick="setCustType('regular')">
+          <h4>⭐ ลูกค้าเก่า (เคยสั่งแล้ว)</h4>
+          <p>ไม่ต้องทักแชท ไม่ต้องโอนมัดจำ รอร้านกดยืนยันคิว แล้วชำระเงินวันรับเค้กได้เลย</p>
+        </div>
+        <div class="cust-card ${formState.customerType==='org'?'active':''}" role="button" tabindex="0" onclick="setCustType('org')">
+          <h4>🏫 โรงเรียน / หน่วยงานราชการ</h4>
+          <p>ไม่ต้องโอนมัดจำ ชำระเงินวันรับเค้ก · ต้องการบิลเงินสด ติ๊กใต้ช่องหมายเหตุด้านบนได้เลย</p>
         </div>
       </div>
 
@@ -250,12 +254,13 @@ function collectOrderForm() {
   else if (!isValidThaiPhone(phoneVal)) bad('fPhone', 'เบอร์ไม่ถูกต้อง ใส่ 9–10 หลัก เช่น 081-234-5678');
   // บิลเงินสด: ต่อท้ายใน note (ไม่สร้าง field ใหม่) → เข้า LINE / หลังบ้าน / ใบจัดของเอง
   let noteOut = noteVal;
+  if (formState.customerType === 'org') noteOut = (noteOut ? noteOut + ' ' : '') + ORG_TAG;
   if (formState.needReceipt) {
     const rn = val('fReceiptName', formState.receiptName);
     if (!rn) bad('fReceiptName', 'กรุณากรอกชื่อโรงเรียน/หน่วยงาน (หรือเอาเครื่องหมายถูกออกถ้าไม่ต้องการบิล)');
     else {
       formState.receiptName = rn;
-      noteOut = (noteVal ? noteVal + ' ' : '') + `[ต้องการบิลเงินสด: ${rn}]`;
+      noteOut = (noteOut ? noteOut + ' ' : '') + `[ต้องการบิลเงินสด: ${rn}]`;
     }
   }
   if (noteOut.length > 1000) bad('fNote', 'หมายเหตุยาวเกินไป กรุณาย่อให้สั้นลง');
@@ -308,8 +313,8 @@ async function confirmSubmitOrder() {
     phone: /^\s*(\+|00)?66/.test(phoneVal) ? normalizeThaiPhone(phoneVal) : phoneVal, // +66… (Autofill) → 08… ให้ร้านกดโทรได้
     phoneClean: normalizeThaiPhone(phoneVal),
     fbName: fbVal,
-    customerType: formState.customerType,
-    status: formState.customerType === 'regular' ? 'รอยืนยันคิว' : 'รอโอนมัดจำ',
+    customerType: formState.customerType === 'new' ? 'new' : 'regular', // org → 'regular' (Rules รับแค่ 2 ค่า) + แท็กใน note
+    status: formState.customerType === 'new' ? 'รอโอนมัดจำ' : 'รอยืนยันคิว',
     importedToKitchen: false,
     items: cart.map(c => ({ menuId: c.menuId, name: c.name, sizeLabel: c.sizeLabel, size: c.size, price: c.price, qty: c.qty })),
     addons: selectedAddons(),
@@ -379,7 +384,7 @@ function confirmSheetHtml(f) {
   const dv = calcDeliveryFee(f.isDeliv ? 'delivery' : 'pickup', formState.deliveryZone, total);
   const fee = f.isDeliv ? dv.fee : 0;
   const tbd = f.isDeliv && dv.isTbd;
-  const isNew = formState.customerType !== 'regular';
+  const isNew = formState.customerType === 'new';
   const dep = isNew ? calcDeposit(total) : 0;
   const slot = DELIVERY_CONFIG.timeSlots.find(s => s.id === formState.deliverySlot) || DELIVERY_CONFIG.timeSlots[0];
   const ads = selectedAddons();
@@ -418,11 +423,12 @@ function confirmSheetHtml(f) {
         ${row('ชื่อ', esc(f.nameVal))}
         ${row('เบอร์', esc(f.phoneVal))}
         ${f.fbVal ? row('Facebook', esc(f.fbVal)) : ''}
-        ${f.noteVal ? row('หมายเหตุ', esc(f.noteVal)) : ''}
+        ${cleanNote(f.noteVal) ? row('หมายเหตุ', esc(cleanNote(f.noteVal))) : ''}
+        ${extractReceiptName(f.noteVal) ? row('บิลเงินสด', 'ออกในนาม ' + esc(extractReceiptName(f.noteVal))) : ''}
       </div>
 
       <div class="cf-block cf-money">
-        <div class="cf-h">💰 สรุปยอด · ${isNew ? '🆕 ลูกค้าใหม่' : '⭐ ลูกค้าเก่า'}</div>
+        <div class="cf-h">💰 สรุปยอด · ${isNew ? '🆕 ลูกค้าใหม่' : formState.customerType === 'org' ? '🏫 โรงเรียน/หน่วยงาน' : '⭐ ลูกค้าเก่า'}</div>
         ${row(extra ? 'ค่าเค้ก + ของแถม/เสริม' : 'ค่าเค้ก', fmt(total) + ' บาท')}
         ${f.isDeliv ? row('ค่าจัดส่ง (จ่ายวันส่ง)', tbd ? `<span class="cf-tbd">${deliveryFeeText({ isTbd: true, suggestedFee: currentSuggestedFee() })}</span>` : fee ? fmt(fee) + ' บาท' : 'ส่งฟรี') : ''}
         ${isNew ? `

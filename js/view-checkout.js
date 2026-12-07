@@ -5,6 +5,7 @@ function viewCheckout() {
   const minDate = getMinDateStr();
   const dv = calcDeliveryFee(formState.deliveryMethod, formState.deliveryZone, total);
   const noZone = formState.deliveryMethod === 'delivery' && !dv.zone; // เลือกจัดส่งแต่ยังไม่มีโซน
+  if (dv.isTbd) dv.suggestedFee = currentSuggestedFee();
   const isDeliv = formState.deliveryMethod === 'delivery';
 
   return `<div class="co">
@@ -365,7 +366,7 @@ function confirmSheetHtml(f) {
       <div class="cf-block cf-money">
         <div class="cf-h">💰 สรุปยอด · ${isNew ? '🆕 ลูกค้าใหม่' : '⭐ ลูกค้าเก่า'}</div>
         ${row(extra ? 'ค่าเค้ก + ของแถม/เสริม' : 'ค่าเค้ก', fmt(total) + ' บาท')}
-        ${f.isDeliv ? row('ค่าจัดส่ง (จ่ายวันส่ง)', tbd ? '<span class="cf-tbd">รอร้านแจ้งตามระยะจริง</span>' : fee ? fmt(fee) + ' บาท' : 'ส่งฟรี') : ''}
+        ${f.isDeliv ? row('ค่าจัดส่ง (จ่ายวันส่ง)', tbd ? `<span class="cf-tbd">${deliveryFeeText({ isTbd: true, suggestedFee: currentSuggestedFee() })}</span>` : fee ? fmt(fee) + ' บาท' : 'ส่งฟรี') : ''}
         ${isNew ? `
           <div class="cf-dep"><span>โอนมัดจำ 50% หลังกดสั่ง</span><b>${fmt(dep)} บาท</b></div>
           <div class="cf-sub">${remainLabel(total, fee, tbd)}</div>` : `
@@ -394,6 +395,7 @@ function buildDeliveryInfo(subtotal, address, mapLink) {
     address,
     mapLink,
     ...(calc.isTbd ? { feeTbd: true } : {}),
+    ...(calc.isTbd && currentSuggestedFee() ? { suggestedFee: currentSuggestedFee() } : {}),
     ...(distState && distState.status === 'ok' && distState.link === String(mapLink || '').trim() ? { distanceKm: distState.km } : {})
   };
 }
@@ -509,6 +511,13 @@ function renderKeepFocus() {
   }
 }
 
+// ค่าส่งแนะนำจากระยะที่เช็กได้ (ลิงก์ปัจจุบัน) · ไม่มี = null
+function currentSuggestedFee() {
+  const d = distState;
+  if (!d || d.status !== 'ok' || d.link !== String(formState.deliveryMap || '').trim()) return null;
+  return suggestFeeForKm(d.km);
+}
+
 function paintDist() {
   const el = document.getElementById('fDist');
   if (el) el.innerHTML = distBoxHtml();
@@ -524,7 +533,9 @@ function distBoxHtml() {
   const z = DELIVERY_CONFIG.zones.find(x => x.id === d.zoneId);
   if (!z) return '';
   if (z.isTbd && formState.deliveryZone === z.id) {
-    return `<div class="dist-box dist-far">📍 ระยะทางขับรถประมาณ <b>${km} กม.</b> (${d.approx ? 'ประมาณการ · ' : ''}เกิน ${maxDeliveryKm()} กม.) — ระบบปรับเป็นโซน 'รอร้านแจ้งค่าส่ง' แล้ว ร้านจะทักแจ้งค่าส่งตามระยะจริงให้ครับ</div>`;
+    const sf = suggestFeeForKm(d.km);
+    if (sf) return `<div class="dist-box dist-far">📍 ระยะทางขับรถประมาณ <b>${km} กม.</b>${d.approx ? ' (ประมาณการ)' : ''} — ค่าส่งประเมินเบื้องต้นประมาณ <b>${fmt(sf)} บาท</b> (รอร้านยืนยันอีกครั้งครับ)</div>`;
+    return `<div class="dist-box dist-far">📍 ระยะทางขับรถประมาณ <b>${km} กม.</b> — อยู่นอกระยะจัดส่งปกติ (เกิน ${FAR_FEE.MAX_AUTO_KM} กม.) รอร้านเช็กคิววิ่งและแจ้งค่าส่งก่อนนะครับ</div>`;
   }
   if (formState.deliveryZone !== d.zoneId) {
     return `<div class="dist-box dist-far">📏 หมุดห่างร้านประมาณ <b>${km} กม.</b> ซึ่งตรงกับ <b>${esc(z.name)}</b> แต่ตอนนี้เลือกโซนอื่นอยู่ — ตรวจหมุดอีกครั้ง หรือ <button type="button" class="dist-fix" onclick="setDeliveryZone('${z.id}')">ใช้${esc(z.name)}</button></div>`;

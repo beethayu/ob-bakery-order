@@ -7,7 +7,15 @@
 //   พิมพ์ "หยุดแจ้งเตือน" = เอาตัวเองออก
 
 // เลขเวอร์ชันสคริปต์ (ดูได้ใน /exec และผล checkDist) → เปลี่ยนทุกครั้งที่แก้ จะได้รู้ว่า deploy ตัวไหนอยู่
-const GAS_VER = '2026-12-07c';
+const GAS_VER = '2026-12-07d';
+
+// ค่าส่งแนะนำโซนไกล (ต้องตรงกับ FAR_FEE ใน js/data-delivery.js)
+const FAR_FEE = { BASE_KM: 15, BASE_FEE: 70, EXTRA_KM_RATE: 5, MAX_AUTO_KM: 50 };
+function suggestFeeForKm_(km) {
+  km = Number(km);
+  if (!isFinite(km) || km <= FAR_FEE.BASE_KM || km > FAR_FEE.MAX_AUTO_KM) return null;
+  return Math.ceil((FAR_FEE.BASE_FEE + (km - FAR_FEE.BASE_KM) * FAR_FEE.EXTRA_KM_RATE) / 10) * 10;
+}
 
 // พิกัดร้าน (ต้องตรงกับ SHOP_LOCATION ใน js/data-delivery.js หน้าบ้าน)
 const SHOP_LAT = 14.1862893, SHOP_LNG = 99.9379260;
@@ -93,8 +101,9 @@ function orderText_(o) {
   const d = o.delivery || {};
   const isDeliv = d.method === 'delivery';
   const fee = isDeliv ? Number(d.fee) || 0 : 0, total = Number(o.total) || 0;
-  const tbd = isDeliv && (d.feeTbd === true || d.zoneId === 'far');
+  const tbd = isDeliv && (d.feeTbd === true || (d.feeTbd !== false && d.zoneId === 'far'));
   const km = isDeliv && isFinite(Number(d.distanceKm)) && d.distanceKm != null ? Number(d.distanceKm) : null;
+  const sug = tbd ? (Number(d.suggestedFee) || suggestFeeForKm_(km)) : null;
   const dep = o.customerType === 'regular' ? 0 : Math.ceil(total * 0.5);
   const slot = String(d.slotLabel || '').replace(/\s*\((.*)\)\s*$/, ' · $1'); // "รอบเช้า (10.00 – 12.00 น.)" → "รอบเช้า · 10.00 – 12.00 น."
   const lines = [
@@ -106,7 +115,7 @@ function orderText_(o) {
     isDeliv ? '🚗 จัดส่ง ' + thDate_(o.pickupDate) : '🏠 รับเองที่ร้าน ' + thDate_(o.pickupDate) + ' · ' + (o.pickupTime || '') + ' น.',
     isDeliv ? '🕙 ' + slot : null,
     isDeliv ? '📌 ' + (d.zoneName || '-') + (km != null ? ' · ขับรถ ~' + km + ' กม.' : '') : null,
-    tbd ? '⚠️ ค่าจัดส่ง: รอร้านประเมิน' + (km != null ? ' (ระยะ ~' + km + ' กม.)' : '') + ' → ทักแจ้งลูกค้า' : null,
+    tbd ? '⚠️ ค่าจัดส่ง: รอร้านประเมิน' + (km != null || sug ? ' (' + [km != null ? 'ระยะ ~' + km + ' กม.' : '', sug ? 'แนะนำ ' + fmt_(sug) + ' บ.' : ''].filter(Boolean).join(' · ') + ')' : '') + ' → ทักแจ้งลูกค้า' : null,
     isDeliv ? '📍 ' + (d.address || '-') : null,
     isDeliv && d.mapLink ? '🗺️ ' + d.mapLink : null,
     '',

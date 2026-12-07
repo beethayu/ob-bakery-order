@@ -88,7 +88,7 @@ function renderStatusCards(list) {
         ${(o.items || []).map(it => `• ${esc(it.name)} ${esc(sizeText(it.sizeLabel))} × ${it.qty}`).join('<br>')}${addonSummaryHtml(o.addons)}
       </div>
       <div class="st-total">ยอดรวมทั้งหมด: ${fmt(o.total)} บาท</div>
-      ${dv ? `<div class="st-fee">ค่าจัดส่ง: ${isFeeTbd(dv) ? 'รอร้านแจ้งตามระยะจริง' : Number(dv.fee) ? fmt(dv.fee) + ' บาท (ชำระวันส่งของ)' : 'ส่งฟรี'}</div>` : ''}
+      ${dv ? `<div class="st-fee">ค่าจัดส่ง: ${isFeeTbd(dv) ? deliveryFeeText(dv) : Number(dv.fee) ? fmt(dv.fee) + ' บาท (ชำระวันส่งของ)' : 'ส่งฟรี'}</div>` : ''}
       ${needDeposit ? `
         ${waitCount > 1
           ? `<details class="bank-fold" data-code="${esc(o.code)}" ontoggle="toggleBankFold(this)"${bankFoldOpen.has(o.code) ? ' open' : ''}><summary>💳 แสดง QR / เลขบัญชีโอนมัดจำ</summary><div class="bank-slot" data-total="${Number(o.total) || 0}" data-fee="${Number(dv && dv.fee) || 0}" data-tbd="${isFeeTbd(dv) ? 1 : ''}">${bankFoldOpen.has(o.code) ? renderBankBox(o.total, o.delivery && o.delivery.fee, isFeeTbd(dv)) : ''}</div></details>`

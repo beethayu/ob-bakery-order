@@ -35,11 +35,25 @@ function zoneForKm(km) {
 }
 function maxDeliveryKm() { return Math.max(...DELIVERY_CONFIG.zones.filter(z => z.maxKm).map(z => z.maxKm)); }
 
-// ออเดอร์/ข้อมูลจัดส่งนี้ค่าส่งรอร้านแจ้งไหม (ออเดอร์เก่าไม่มี feeTbd → ดู zoneId)
-function isFeeTbd(dv) { return !!(dv && dv.method !== 'pickup' && (dv.feeTbd || dv.isTbd || dv.zoneId === 'far')); }
+// ===== ค่าส่งแนะนำ โซนไกล (ต้องตรงกับ FAR_FEE ใน gas/Code.gs) =====
+// 15.1–50 กม. = BASE_FEE + (กม.ที่เกิน BASE_KM × EXTRA_KM_RATE) ปัดขึ้นหลักสิบ · เกิน MAX_AUTO_KM = ร้านประเมินเอง
+const FAR_FEE = { BASE_KM: 15, BASE_FEE: 70, EXTRA_KM_RATE: 5, MAX_AUTO_KM: 50 };
+function suggestFeeForKm(km) {
+  km = Number(km);
+  if (!isFinite(km) || km <= FAR_FEE.BASE_KM || km > FAR_FEE.MAX_AUTO_KM) return null;
+  return Math.ceil((FAR_FEE.BASE_FEE + (km - FAR_FEE.BASE_KM) * FAR_FEE.EXTRA_KM_RATE) / 10) * 10;
+}
+
+// ค่าส่งยังรอร้านยืนยันไหม · ร้านยืนยันแล้ว = feeTbd:false (ใช้ fee จริง) · ออเดอร์เก่าไม่มี feeTbd → ดู zoneId
+function isFeeTbd(dv) {
+  if (!dv || dv.method === 'pickup') return false;
+  if (dv.feeTbd === true || dv.isTbd) return true;
+  if (dv.feeTbd === false) return false;
+  return dv.zoneId === 'far';
+}
 // ข้อความค่าส่งสำหรับแสดงผล (ไม่มีวันขึ้น "ส่งฟรี" ถ้ารอร้านแจ้ง)
 function deliveryFeeText(dv, unit) {
-  if (isFeeTbd(dv)) return 'รอร้านแจ้งตามระยะจริง';
+  if (isFeeTbd(dv)) return dv.suggestedFee ? `รอร้านยืนยัน (ประเมินเบื้องต้น ~${fmt(dv.suggestedFee)} ${unit || 'บาท'})` : 'รอร้านแจ้งตามระยะจริง';
   const f = Number(dv && dv.fee) || 0;
   return f ? fmt(f) + ' ' + (unit || 'บาท') : 'ส่งฟรี';
 }

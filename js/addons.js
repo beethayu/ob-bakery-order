@@ -119,14 +119,14 @@ function addonQtyHtml(a) {
 // การ์ดป้าย/เทียนฟรี (วาง 2 คอลัมน์): รูป+ชื่อด้านบน ปุ่มจำนวนด้านล่าง
 function addonTileHtml(a) {
   return `<div class="ox-tile${addonQty(a.id) ? ' on' : ''}">
-      <div class="ox-top">${addonThumbHtml(a)}<div class="ox-name">${esc(a.short)}</div></div>
+      <div class="ox-top">${addonThumbHtml(a)}<button type="button" class="ox-name ox-namebtn" onclick="openAddonLightbox('${a.id}', 0, this.closest('.ox-top').querySelector('.ox-th'))">${esc(a.short)}</button></div>
       ${addonQtyHtml(a)}
     </div>`;
 }
 // การ์ดของเสริม (2 คอลัมน์): รูป+ชื่อ+ราคา ด้านบน ปุ่มจำนวนด้านล่าง
 function addonPaidTileHtml(a) {
   return `<div class="ox-tile${addonQty(a.id) ? ' on' : ''}">
-      <div class="ox-top">${addonThumbHtml(a)}<div class="ox-info"><div class="ox-name">${esc(a.short)}</div>
+      <div class="ox-top">${addonThumbHtml(a)}<div class="ox-info"><button type="button" class="ox-name ox-namebtn" onclick="openAddonLightbox('${a.id}', 0, this.closest('.ox-top').querySelector('.ox-th'))">${esc(a.short)}</button>
         <div class="ox-price">${fmt(a.price)} บ./${a.unit}${a.imgs.length > 1 ? ` · <button type="button" class="ox-link" onclick="openAddonLightbox('${a.id}', 1)">ดูขนาด</button>` : ''}</div></div></div>
       ${addonQtyHtml(a)}
     </div>`;
@@ -154,7 +154,7 @@ function addonPickerHtml() {
     return `
     <div class="card ox-card" id="extrasSection">
       <h2 class="ox-h2">🎁 2. ของแถมฟรี และของเสริม</h2>
-      <div class="ox-hint">🔍 <b>แตะที่รูป</b> เพื่อดูภาพใหญ่ชัด ๆ</div>
+      <div class="ox-hint">🔍 <b>แตะที่รูปหรือชื่อ</b> เพื่อดูภาพใหญ่ชัด ๆ</div>
       <div class="ox-sec">🎁 ของแถมฟรี <span class="ox-sub">(ฟรีตามจำนวนเค้กปอนด์ · ไม่นับกล้วยหอม)</span></div>
       ${quotaBarHtml('ป้ายปัก (เลือกได้ทุกแบบ)', 'ชิ้น', qt.topper)}
       <div class="ox-grid2">${toppers.map(addonTileHtml).join('')}</div>

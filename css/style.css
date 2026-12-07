@@ -654,3 +654,4 @@
   .ox-hint { background: #EFF6FF; border: 1px solid #BFDBFE; color: #1E3A8A; border-radius: 10px; padding: 7px 10px; font-size: 14px; margin: 4px 0 10px; }
   .ox-zoom { position: absolute; right: 1px; bottom: 1px; width: 18px; height: 18px; border-radius: 6px; background: rgba(255,255,255,0.92); font-size: 11px; line-height: 18px; text-align: center; box-shadow: 0 0 0 1px rgba(0,0,0,0.12); pointer-events: none; }
   .ox-th.noimg .ox-zoom { display: none; }
+  .ox-namebtn { display: block; width: 100%; border: 0; background: none; padding: 2px 0; margin: 0; font-family: inherit; text-align: left; cursor: zoom-in; -webkit-tap-highlight-color: transparent; }

@@ -6,7 +6,7 @@
 function poundCakeCount() {
   return cart.reduce((s, c) => s + (Number(c.size) > 0 ? c.qty : 0), 0);
 }
-function addonQty(id) { return formState.addons[id] || 0; }
+function addonQty(id) { if (!formState.addons) formState.addons = {}; return formState.addons[id] || 0; }
 
 // สรุปโควต้าของแถม: { topper: {quota, used}, candle: {quota, used} }
 function addonQuota() {
@@ -100,11 +100,7 @@ function addonValidateMsg() {
   return '';
 }
 
-// ---------- หน้าจอเลือกของแถม/ของเสริม (แถบกดพับได้ · การ์ดกะทัดรัด) ----------
-// สถานะเปิด/พับ เก็บไว้นอก render() จะได้ไม่พับเองทุกครั้งที่กด +/−
-const adOpen = { free: false, paid: false };
-function toggleAddonBox(k) { adOpen[k] = !adOpen[k]; render(); }
-
+// ---------- หน้าจอเลือกของแถม/ของเสริม (ส่วนที่ 2 หน้าตะกร้า · กางตลอด ไม่พับ) ----------
 function addonThumbHtml(a) {
   return `<button type="button" class="ad-th" aria-label="ดูรูปใหญ่ ${esc(a.name)}" onclick="openAddonLightbox('${a.id}', 0, this)">
       <img src="${a.imgs[0]}" alt="" width="44" height="44" decoding="async" onerror="addonImgFail(this)">
@@ -126,12 +122,11 @@ function addonTileHtml(a) {
       ${addonQtyHtml(a)}
     </div>`;
 }
-// แถวของเสริม: รูป | ชื่อ+ราคา | ปุ่มจำนวน
-function addonRowHtml(a) {
-  return `<div class="ad-row${addonQty(a.id) ? ' on' : ''}">
-      ${addonThumbHtml(a)}
-      <div class="ad-info"><div class="ad-name">${esc(a.short)}</div>
-        <div class="ad-price">${fmt(a.price)} บ./${a.unit}${a.imgs.length > 1 ? ` · <button type="button" class="ad-link" onclick="openAddonLightbox('${a.id}', 1)">ดูขนาด</button>` : ''}</div></div>
+// การ์ดของเสริม (2 คอลัมน์): รูป+ชื่อ+ราคา ด้านบน ปุ่มจำนวนด้านล่าง
+function addonPaidTileHtml(a) {
+  return `<div class="ad-tile${addonQty(a.id) ? ' on' : ''}">
+      <div class="ad-top">${addonThumbHtml(a)}<div class="ad-info"><div class="ad-name">${esc(a.short)}</div>
+        <div class="ad-price">${fmt(a.price)} บ./${a.unit}${a.imgs.length > 1 ? ` · <button type="button" class="ad-link" onclick="openAddonLightbox('${a.id}', 1)">ดูขนาด</button>` : ''}</div></div></div>
       ${addonQtyHtml(a)}
     </div>`;
 }
@@ -148,47 +143,29 @@ function quotaBarHtml(label, unit, info) {
   return `<div class="ad-bar${extra ? ' warn' : ''}">${label}: ฟรี ${quota} ${unit} · เลือกแล้ว ${used}${extra ? ` · เกิน ${extra} = <b>+${fmt(extra * ADDON_EXTRA_PRICE)} บ.</b>` : ` <span class="ad-sub">(เกินคิด ${ADDON_EXTRA_PRICE} บ./${unit})</span>`}</div>`;
 }
 
-function addonBoxHead(k, title, summary) {
-  return `<button type="button" class="ad-head" aria-expanded="${adOpen[k]}" onclick="toggleAddonBox('${k}')">
-      <span class="ad-ht"><b>${title}</b><span class="ad-hs">${summary}</span></span>
-      <span class="ad-arrow" aria-hidden="true">${adOpen[k] ? '▴' : '▾'}</span>
-    </button>`;
-}
-
 function addonPickerHtml() {
   try {
     const qt = addonQuota();
     const toppers = FREE_ADDONS.filter(a => a.pool === 'topper');
     const candle = FREE_ADDONS.filter(a => a.pool === 'candle');
-    const pc = poundCakeCount();
-    const freeUsed = qt.topper.used + qt.candle.used;
-    const freeSum = pc ? `รับฟรีได้ ป้าย ${pc} + เทียน ${pc} · เลือกแล้ว ${freeUsed}` : `ยังไม่มีเค้กปอนด์ · เลือกแล้ว ${freeUsed}`;
-    const paidN = ADDON_ITEMS.reduce((s, a) => s + addonQty(a.id), 0);
-    const paidAmt = ADDON_ITEMS.reduce((s, a) => s + a.price * addonQty(a.id), 0);
-    const paidSum = paidN ? `เลือกแล้ว ${paidN} · +${fmt(paidAmt)} บ.` : 'ชุดจาน · เทียนตัวเลข · เทียนเกลียว';
     const numItem = ADDON_ITEMS.find(a => a.needDigits);
     const numQty = numItem ? addonQty(numItem.id) : 0;
     return `
-    <div class="card ad-box${adOpen.free ? ' open' : ''}">
-      ${addonBoxHead('free', '🎁 ของแถมฟรี', freeSum)}
-      ${adOpen.free ? `<div class="ad-body">
-        ${quotaBarHtml('ป้ายปัก', 'ชิ้น', qt.topper)}
-        <div class="ad-grid2">${toppers.map(addonTileHtml).join('')}</div>
-        ${quotaBarHtml('เทียนวันเกิด', 'กล่อง', qt.candle)}
-        <div class="ad-grid2">${candle.map(addonTileHtml).join('')}</div>
-        <div class="ad-tip">แตะรูปเพื่อดูภาพใหญ่</div>
+    <div class="card ad-card" id="addonSection">
+      <h2 class="ad-h2">🎁 2. ของแถมฟรี และของเสริม</h2>
+      <div class="ad-sec">🎁 ของแถมฟรี <span class="ad-sub">(ฟรีตามจำนวนเค้กปอนด์ · ไม่นับกล้วยหอม)</span></div>
+      ${quotaBarHtml('ป้ายปัก (เลือกได้ทุกแบบ)', 'ชิ้น', qt.topper)}
+      <div class="ad-grid2">${toppers.map(addonTileHtml).join('')}</div>
+      ${quotaBarHtml('เทียนวันเกิด', 'กล่อง', qt.candle)}
+      <div class="ad-grid2">${candle.map(addonTileHtml).join('')}</div>
+      <div class="ad-sec ad-sec2">🛍️ ของเสริม <span class="ad-sub">(จ่ายเพิ่ม)</span></div>
+      <div class="ad-grid2">${ADDON_ITEMS.map(addonPaidTileHtml).join('')}</div>
+      ${numQty ? `
+      <div class="ad-digits">
+        <label for="fCandleDigits">🔢 ตัวเลขบนเทียน * <span class="ad-sub">(เลข 1 ตัว = เทียน 1 ตัว)</span></label>
+        <input id="fCandleDigits" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="เช่น 35 หรือ 2027" value="${esc(formState.candleDigits || '')}" oninput="inputCandleDigits(this)" onchange="commitCandleDigits(this)">
       </div>` : ''}
-    </div>
-    <div class="card ad-box${adOpen.paid ? ' open' : ''}">
-      ${addonBoxHead('paid', '🛍️ ของเสริม (จ่ายเพิ่ม)', paidSum)}
-      ${adOpen.paid ? `<div class="ad-body">
-        ${ADDON_ITEMS.map(addonRowHtml).join('')}
-        ${numQty ? `
-        <div class="ad-digits">
-          <label for="fCandleDigits">🔢 ตัวเลขบนเทียน * <span class="ad-sub">(เลข 1 ตัว = เทียน 1 ตัว)</span></label>
-          <input id="fCandleDigits" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="เช่น 35 หรือ 2027" value="${esc(formState.candleDigits || '')}" oninput="inputCandleDigits(this)" onchange="commitCandleDigits(this)">
-        </div>` : ''}
-      </div>` : ''}
+      <div class="ad-tip">แตะรูปเพื่อดูภาพใหญ่ · ไม่เอาของแถม ข้ามส่วนนี้ได้เลย</div>
     </div>`;
   } catch (e) {
     console.error(e);

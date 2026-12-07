@@ -38,56 +38,13 @@ function viewCheckout() {
     ${addonPickerHtml()}
 
     <div class="card">
-      <h2 style="margin:0 0 12px;color:var(--primary-dark)">📅 2. เลือกวัน-เวลารับเค้ก และกรอกข้อมูลผู้สั่ง</h2>
+      <h2 style="margin:0 0 12px;color:var(--primary-dark)">📅 3. วิธีรับ วัน-เวลา และข้อมูลผู้สั่ง</h2>
       <div class="notice-box notice-amber co-rule">
         ⏰ สั่งล่วงหน้าอย่างน้อย <b>2 วัน</b> (รับเร็วสุด <b>${formatThaiDate(minDate)}</b>)
       </div>
 
-      <div class="form-row">
-        <div>
-          <label class="field-lbl">${isDeliv ? 'วันที่ต้องการให้ส่งเค้ก *' : 'วันที่ต้องการรับเค้ก *'}</label>
-          <input type="date" id="fDate" min="${minDate}" value="${formState.pickupDate < minDate ? minDate : formState.pickupDate}" onchange="formState.pickupDate=this.value;updateDateWarn()">
-          ${closedListHtml()}
-          <div id="fQuota"></div>
-          <div id="fDateWarn">${isClosedDate(formState.pickupDate) ? `<div class="notice-box notice-amber" style="margin-top:8px">⛔ ขออภัย วันที่ ${formatThaiDate(formState.pickupDate)} คิวอบเต็มแล้ว กรุณาเลือกวันอื่นครับ</div>` : ""}</div>
-        </div>
-        <div ${isDeliv ? 'hidden' : ''}>
-          <label class="field-lbl">เวลารับเค้กโดยประมาณ *</label>
-          <select id="fTime" onchange="formState.pickupTime=this.value">
-            ${['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00'].map(t =>
-              `<option value="${t}" ${formState.pickupTime===t?'selected':''}>${t} น.</option>`
-            ).join('')}
-          </select>
-        </div>
-      </div>
-
-      <div class="form-row">
-        <div>
-          <label class="field-lbl">หมายเหตุเพิ่มเติม (ถ้ามี)</label>
-          <input type="text" id="fNote" value="${esc(formState.note)}" placeholder="เช่น เขียนชื่อบนหน้าเค้ก / ขอเทียน" oninput="formState.note=this.value">
-        </div>
-      </div>
-
-      <hr style="border:none;border-top:1px solid var(--border);margin:18px 0">
-
-      <div class="form-row">
-        <div>
-          <label class="field-lbl">ชื่อ-นามสกุล หรือ ชื่อเล่น *</label>
-          <input type="text" id="fName" value="${esc(formState.name)}" placeholder="เช่น คุณสมชาย / พี่นิด" autocomplete="name" oninput="formState.name=this.value">
-        </div>
-        <div>
-          <label class="field-lbl">เบอร์โทรศัพท์ *</label>
-          <input type="tel" id="fPhone" value="${esc(formState.phone)}" placeholder="เช่น 081-234-5678" inputmode="tel" autocomplete="tel" maxlength="13" oninput="formState.phone=this.value">
-        </div>
-        <div>
-          <label class="field-lbl">ชื่อ Facebook (ไม่บังคับ)</label>
-          <input type="text" id="fFb" value="${esc(formState.fbName)}" placeholder="จำไม่ได้ เว้นว่างไว้ได้เลยครับ" oninput="formState.fbName=this.value">
-          <div class="field-hint">ไม่ต้องใส่ก็ได้ ร้านใช้รหัสออเดอร์เช็กในแชทแทน</div>
-        </div>
-      </div>
-
-      <label class="field-lbl" style="margin-top:16px">3. วิธีรับเค้ก *</label>
-      <div class="cust-type-grid">
+      <label class="field-lbl">วิธีรับเค้ก *</label>
+      <div class="co-grid2 co-method">
         <div class="cust-card ${!isDeliv?'active':''}" role="button" tabindex="0" onclick="setDeliveryMethod('pickup')">
           <h4>🏠 รับเองที่ร้าน</h4>
           <p>ฟรี (ทุ่งคอก)</p>
@@ -97,8 +54,27 @@ function viewCheckout() {
           <p>รถยนต์แอร์ ส่งเป็นรอบ</p>
         </div>
       </div>
+
+      <div class="co-grid2">
+        <div class="${isDeliv ? 'co-full' : ''}">
+          <label class="field-lbl" for="fDate">${isDeliv ? 'วันที่ต้องการให้ส่งเค้ก *' : 'วันที่ต้องการรับเค้ก *'}</label>
+          <input type="date" id="fDate" min="${minDate}" value="${formState.pickupDate < minDate ? minDate : formState.pickupDate}" onchange="formState.pickupDate=this.value;updateDateWarn()">
+        </div>
+        <div ${isDeliv ? 'hidden' : ''}>
+          <label class="field-lbl" for="fTime">เวลารับเค้กโดยประมาณ *</label>
+          <select id="fTime" onchange="formState.pickupTime=this.value">
+            ${['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00'].map(t =>
+              `<option value="${t}" ${formState.pickupTime===t?'selected':''}>${t} น.</option>`
+            ).join('')}
+          </select>
+        </div>
+      </div>
+      ${closedListHtml()}
+      <div id="fQuota"></div>
+      <div id="fDateWarn">${isClosedDate(formState.pickupDate) ? `<div class="notice-box notice-amber" style="margin-top:8px">⛔ ขออภัย วันที่ ${formatThaiDate(formState.pickupDate)} คิวอบเต็มแล้ว กรุณาเลือกวันอื่นครับ</div>` : ""}</div>
+
       ${isDeliv ? `
-        <label class="field-lbl" style="margin-top:14px">เลือกโซนจัดส่ง *</label>
+        <label class="field-lbl" style="margin-top:12px">เลือกโซนจัดส่ง *</label>
         <div class="cust-type-grid">
           ${DELIVERY_CONFIG.zones.map(z => `
             <div class="cust-card ${formState.deliveryZone===z.id?'active':''}" role="button" tabindex="0" onclick="setDeliveryZone('${z.id}')">
@@ -127,6 +103,25 @@ function viewCheckout() {
         </div>
         ${/^https?:\/\//i.test(formState.deliveryMap) ? `<div class="field-hint"><a href="${esc(formState.deliveryMap)}" target="_blank" rel="noopener">🔎 เปิดดูหมุด</a> เช็กว่าตรงบ้านไหม</div>` : ""}
       ` : ''}
+
+      <div class="co-grid2 co-gap">
+        <div>
+          <label class="field-lbl" for="fName">ชื่อ-นามสกุล หรือ ชื่อเล่น *</label>
+          <input type="text" id="fName" value="${esc(formState.name)}" placeholder="เช่น พี่นิด" autocomplete="name" oninput="formState.name=this.value">
+        </div>
+        <div>
+          <label class="field-lbl" for="fPhone">เบอร์โทรศัพท์ *</label>
+          <input type="tel" id="fPhone" value="${esc(formState.phone)}" placeholder="081-234-5678" inputmode="tel" autocomplete="tel" maxlength="13" oninput="formState.phone=this.value">
+        </div>
+      </div>
+      <div class="co-field">
+        <label class="field-lbl" for="fFb">ชื่อ Facebook (ไม่บังคับ)</label>
+        <input type="text" id="fFb" value="${esc(formState.fbName)}" placeholder="จำไม่ได้ เว้นว่างไว้ได้เลยครับ" oninput="formState.fbName=this.value">
+      </div>
+      <div class="co-field">
+        <label class="field-lbl" for="fNote">หมายเหตุเพิ่มเติม (ถ้ามี)</label>
+        <input type="text" id="fNote" value="${esc(formState.note)}" placeholder="เช่น เขียนชื่อบนหน้าเค้ก" oninput="formState.note=this.value">
+      </div>
 
       <label class="field-lbl" style="margin-top:16px">4. เลือกประเภทลูกค้า *</label>
       <div class="cust-type-grid">
@@ -175,7 +170,7 @@ async function submitOrder() {
   const fbVal = document.getElementById('fFb').value.trim();
 
   const adErr = addonValidateMsg();
-  if (adErr) { adOpen.paid = true; render(); alert(adErr); const f = document.getElementById('fCandleDigits'); if (f) f.focus(); return; }
+  if (adErr) { alert(adErr); const f = document.getElementById('fCandleDigits'); if (f) f.focus(); return; }
   const qErr = quotaBlockMsg(dateVal);
   if (qErr) return alert(qErr);
   if (isClosedDate(dateVal)) return alert(`ขออภัย วันที่ ${formatThaiDate(dateVal)} คิวอบเต็มแล้ว กรุณาเลือกวันอื่นครับ`);

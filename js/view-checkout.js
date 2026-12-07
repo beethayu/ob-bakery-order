@@ -69,10 +69,6 @@ function viewCheckout() {
 
       <div class="form-row">
         <div>
-          <label class="field-lbl">ป้ายแต่งหน้าเค้ก</label>
-          <div class="ad-topper-note">${topperSummary() === 'ไม่ใส่ป้าย' ? '🏷️ ยังไม่ได้เลือกป้าย — เลือกได้ในกล่อง <b>ของแถมฟรี</b> ด้านบน (ไม่เลือก = ไม่ใส่ป้าย)' : '🏷️ ' + esc(topperSummary())}</div>
-        </div>
-        <div>
           <label class="field-lbl">หมายเหตุเพิ่มเติม (ถ้ามี)</label>
           <input type="text" id="fNote" value="${esc(formState.note)}" placeholder="เช่น เขียนชื่อบนหน้าเค้ก / ขอเทียน" oninput="formState.note=this.value">
         </div>

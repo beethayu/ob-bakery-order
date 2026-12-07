@@ -21,37 +21,27 @@ function viewShop() {
     </div>
 
     <div class="section-head">
-      <h2>🍰 เลือกเมนูและขนาดที่ต้องการ</h2>
-      <span style="color:var(--muted);font-size:15px">กดเลือกขนาด แล้วกด "+ ใส่ตะกร้า"</span>
+      <h2>🍰 เลือกเมนูเค้ก</h2>
+      <span style="color:var(--muted);font-size:15px">แตะเค้กเพื่อเลือกขนาด</span>
     </div>
 
     <div class="menu-grid">
       ${MENU_ITEMS.map(item => {
-        const curIdx = selectedOption[item.id] || 0;
+        const minPrice = Math.min(...item.options.map(o => o.price));
+        const closed = itemClosedMsg(item);
         return `
-          <div class="menu-card">
+          <div class="menu-card${closed ? ' closed' : ''}" role="button" tabindex="0" onclick="openMenuSheet('${item.id}')" onkeydown="if(event.key==='Enter')openMenuSheet('${item.id}')">
             <div class="menu-img-wrap">
               ${item.photo
                 ? `<img src="${item.photo}" alt="${esc(item.name)}">`
-                : `<div class="menu-placeholder">${item.emoji || '🎂'}<span>${SHOP_INFO.name}</span></div>`
+                : `<div class="menu-placeholder">${item.emoji || '🎂'}</div>`
               }
               ${item.badge ? `<span class="tag-best">${item.badge}</span>` : ''}
             </div>
             <div class="menu-body">
               <h3 class="menu-title">${esc(item.name)}</h3>
-              <p class="menu-desc">${esc(item.desc)}</p>
-              ${item.seasons ? `<div class="season-note">🧧 รับออเดอร์เฉพาะ: ${item.seasons.map(s => `<b>${s.label}</b> ${esc(formatThaiDate(s.from))} – ${esc(formatThaiDate(s.to))}`).join(" · ")}</div>` : ""}
-              <div class="size-grid">
-                ${item.options.map((opt, idx) => `
-                  <button type="button" class="size-btn ${curIdx===idx?'active':''}" onclick="selectMenuOpt('${item.id}', ${idx})">
-                    <span class="sz-lbl">${esc(opt.label)}</span>
-                    <span class="sz-pr">${fmt(opt.price)}.-</span>
-                  </button>
-                `).join('')}
-              </div>
-              ${itemClosedMsg(item)
-                ? `<button type="button" class="btn btn-primary" disabled style="opacity:.55">${itemClosedMsg(item)}</button>`
-                : `<button type="button" class="btn btn-primary" onclick="addToCart('${item.id}')">+ ใส่ตะกร้า (${fmt(item.options[curIdx].price)} บ.)</button>`}
+              <div class="menu-from">${item.options.length > 1 ? 'เริ่มต้น ' : ''}<b>${fmt(minPrice)} บ.</b></div>
+              <span class="btn ${closed ? 'btn-outline' : 'btn-primary'} btn-sm menu-pick">${closed ? esc(closed) : 'เลือกขนาด'}</span>
             </div>
           </div>
         `;
@@ -60,9 +50,52 @@ function viewShop() {
   `;
 }
 
+// ---------- Bottom sheet เลือกขนาด ----------
+let menuSheetId = null;
+function openMenuSheet(id) { menuSheetId = id; paintMenuSheet(); }
+function closeMenuSheet() { menuSheetId = null; paintMenuSheet(); }
+function paintMenuSheet() {
+  let el = document.getElementById('menuSheet');
+  const item = menuSheetId && MENU_ITEMS.find(m => m.id === menuSheetId);
+  if (!item) { if (el) el.remove(); document.body.classList.remove('sheet-open'); return; }
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'menuSheet';
+    el.className = 'sheet-bg';
+    el.onclick = e => { if (e.target === el) closeMenuSheet(); };
+    document.body.appendChild(el);
+  }
+  document.body.classList.add('sheet-open');
+  const cur = selectedOption[item.id] || 0;
+  const closed = itemClosedMsg(item);
+  el.innerHTML = `
+    <div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(item.name)}">
+      <button type="button" class="sheet-close" aria-label="ปิด" onclick="closeMenuSheet()">✕</button>
+      <div class="sheet-top">
+        <div class="sheet-img">${item.photo ? `<img src="${item.photo}" alt="${esc(item.name)}">` : `<div class="menu-placeholder">${item.emoji || '🎂'}</div>`}</div>
+        <div class="sheet-info">
+          <h3 class="menu-title">${esc(item.name)}</h3>
+          <p class="sheet-desc">${esc(item.desc)}</p>
+        </div>
+      </div>
+      ${item.seasons ? `<div class="season-note">🧧 รับออเดอร์เฉพาะ: ${item.seasons.map(s => `<b>${s.label}</b> ${esc(formatThaiDate(s.from))} – ${esc(formatThaiDate(s.to))}`).join(" · ")}</div>` : ""}
+      <div class="size-grid">
+        ${item.options.map((opt, idx) => `
+          <button type="button" class="size-btn ${cur === idx ? 'active' : ''}" onclick="selectMenuOpt('${item.id}', ${idx})">
+            <span class="sz-lbl">${esc(opt.label)}</span>
+            <span class="sz-pr">${fmt(opt.price)}.-</span>
+          </button>`).join('')}
+      </div>
+      ${closed
+        ? `<button type="button" class="btn btn-primary sheet-add" disabled style="opacity:.55">${closed}</button>`
+        : `<button type="button" class="btn btn-primary sheet-add" onclick="addToCart('${item.id}'); closeMenuSheet()">+ ใส่ตะกร้า (${fmt(item.options[cur].price)} บ.)</button>`}
+    </div>`;
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && menuSheetId) closeMenuSheet(); });
+
 function selectMenuOpt(menuId, idx) {
   selectedOption[menuId] = idx;
-  render();
+  if (menuSheetId === menuId) paintMenuSheet(); else render();
 }
 
 function addToCart(menuId) {

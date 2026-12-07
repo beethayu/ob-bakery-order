@@ -37,25 +37,19 @@ function buildOrderSummaryText(o) {
 function renderBankBox(total, fee) {
   const p = SHOP_INFO.payment;
   const deposit = calcDeposit(total);
-  const remain = Math.max(0, (Number(total) || 0) - deposit);
+  const bank = /ไทยพาณิชย์/.test(p.bankName) ? 'SCB' : p.bankName;
+  const q = promptPayQrUrl(deposit);
   return `
     <div class="bank-box">
-      <div class="bank-head"><span>💳 มัดจำที่ต้องโอน (${p.depositPercent}%)</span><span class="bank-amt">${fmt(deposit)} บาท</span></div>
-      <div class="bank-remain">(${remainLabel(total, fee)})</div>
-      ${(() => { const q = promptPayQrUrl(deposit); return q ? `<div class="pp-box">
-        <div class="pp-title">📱 สแกนจ่ายด้วยแอปธนาคาร (ยอดขึ้นอัตโนมัติ)</div>
-        <img class="pp-qr" src="${q}" alt="QR พร้อมเพย์ มัดจำ ${fmt(deposit)} บาท">
-        <div class="pp-name">พร้อมเพย์ · ${esc(p.accountName)}</div>
-        <a class="btn btn-outline btn-sm pp-save" href="${q}" download="OB-มัดจำ-${deposit}.gif">💾 บันทึกรูป QR</a>
-        <div class="pp-hint">หรือกดค้างที่รูป → บันทึกรูปภาพ → สแกนจากอัลบั้มในแอปธนาคาร</div>
-      </div>` : ''; })()}
-      <div class="bank-acc">
-        <div>🏦 <b>${esc(p.bankName)}</b></div>
-        <div class="bank-row">
-          <span>เลขบัญชี: <b class="bank-no">${esc(p.accountNo)}</b></span>
-          <button type="button" class="btn btn-outline btn-sm" onclick="copyBankAccount()">📋 ก๊อปปี้เลขบัญชี</button>
-        </div>
-        <div>ชื่อบัญชี: <b>${esc(p.accountName)}</b></div>
+      <div class="bank-head"><span>💳 มัดจำ ${p.depositPercent}%</span><span class="bank-amt">${fmt(deposit)} บาท</span></div>
+      <div class="bank-remain">${remainLabel(total, fee)}</div>
+      ${q ? `<div class="pp-box">
+        <img class="pp-qr" src="${q}" alt="QR พร้อมเพย์ มัดจำ ${fmt(deposit)} บาท" width="160" height="160">
+        <div class="pp-hint">สแกนด้วยแอปธนาคาร ยอด ${fmt(deposit)} บ. ขึ้นเอง · <a class="pp-save" href="${q}" download="OB-มัดจำ-${deposit}.gif">💾 บันทึกรูป QR</a></div>
+      </div>` : ''}
+      <div class="bank-line">
+        <span class="bank-txt"><b>${esc(bank)} ${esc(p.accountNo)}</b> · ${esc(p.accountName)}</span>
+        <button type="button" class="btn btn-outline btn-sm" onclick="copyBankAccount()">📋 ก๊อปปี้</button>
       </div>
     </div>`;
 }
@@ -126,9 +120,7 @@ function viewDone() {
       ${IS_LINE ? `<div class="notice-box notice-blue" style="text-align:left">📱 ถ้าปุ่มแชทไม่เด้งเข้า Messenger ให้ก๊อปปี้รหัสแล้วเปิด Messenger เองครับ</div>` : ''}
       ${isNew ? `
         ${renderBankBox(o.total, o.delivery && o.delivery.fee)}
-        <div class="done-steps">
-          <b>ยืนยันคิว 2 ขั้นตอน:</b> ① โอนมัดจำ <b>${fmt(calcDeposit(o.total))} บาท</b> ② กดปุ่มฟ้า → วาง (Paste) ส่งพร้อมสลิปในแชท ร้านตรวจแล้วจะยืนยันคิวให้ครับ
-        </div>
+        <div class="done-steps">📌 โอนแล้วกดปุ่มฟ้า → วาง (Paste) ในแชทพร้อมสลิป ร้านจะยืนยันคิวให้ครับ</div>
         <div class="done-btns">
           <button type="button" class="btn btn-fb" style="width:100%;padding:14px;font-size:18px" onclick="openFbChatWithCopy()">
             💬 ก๊อปปี้รหัส + เปิดแชทส่งสลิป

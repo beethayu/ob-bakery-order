@@ -106,7 +106,7 @@ function addonCardHtml(a, priceLabel) {
   return `
     <div class="ad-card${q ? ' on' : ''}">
       <button type="button" class="ad-img" aria-label="ดูรูปใหญ่ ${esc(a.name)}" onclick="openAddonLightbox('${a.id}', 0, this)">
-        <img src="${a.imgs[0]}" alt="${esc(a.name)}" loading="lazy" onerror="addonImgFail(this)">
+        <img src="${a.imgs[0]}" alt="${esc(a.name)}" decoding="async" onerror="addonImgFail(this)">
         <span class="ad-fallback" aria-hidden="true">${a.emoji}</span>
         ${a.imgs.length > 1 ? '' : '<span class="ad-zoom" aria-hidden="true">🔍</span>'}
       </button>

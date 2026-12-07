@@ -530,3 +530,62 @@
     .ad-card { padding: 6px; }
     .ad-qty .qty-btn { width: 44px; height: 44px; }
   }
+
+  /* ===== หน้าเลือกเค้ก: การ์ดเล็ก + Bottom sheet เลือกขนาด ===== */
+  .menu-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+  .menu-card { cursor: pointer; }
+  .menu-card .menu-img-wrap { height: auto; aspect-ratio: 1 / 1; }
+  .menu-card .menu-placeholder { font-size: 48px; }
+  .menu-card .menu-body { padding: 10px 12px 12px; gap: 4px; }
+  .menu-card .menu-title { font-size: 16.5px; line-height: 1.3; margin: 0; }
+  .menu-from { font-size: 14.5px; color: var(--muted); margin-bottom: 6px; flex: 1; }
+  .menu-from b { color: var(--primary); font-size: 16px; }
+  .menu-pick { width: 100%; min-height: 44px; pointer-events: none; }
+  .menu-card.closed .menu-pick { font-size: 13px; line-height: 1.25; }
+  .menu-card .tag-best { top: 8px; left: 8px; font-size: 12.5px; padding: 3px 9px; }
+  .sheet-bg { position: fixed; inset: 0; z-index: 120; background: rgba(30,15,5,0.55); display: flex; align-items: flex-end; justify-content: center; animation: sheetFade .15s ease-out; }
+  .sheet { position: relative; width: 100%; max-width: 560px; max-height: 88vh; overflow: auto; background: #fff; border-radius: 20px 20px 0 0; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); box-shadow: 0 -6px 24px rgba(0,0,0,0.25); animation: sheetUp .2s ease-out; }
+  @media (min-width: 700px) { .sheet-bg { align-items: center; } .sheet { border-radius: 20px; } }
+  body.sheet-open { overflow: hidden; }
+  .sheet-close { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; border-radius: 999px; border: 0; background: var(--surface-warm); color: var(--primary-dark); font-size: 18px; cursor: pointer; z-index: 1; }
+  .sheet-top { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 12px; padding-right: 44px; }
+  .sheet-img { flex: 0 0 96px; width: 96px; height: 96px; border-radius: 12px; overflow: hidden; background: var(--surface-warm); }
+  .sheet-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .sheet-img .menu-placeholder { font-size: 40px; }
+  .sheet-info { min-width: 0; }
+  .sheet-info .menu-title { font-size: 18px; margin: 0 0 4px; }
+  .sheet-desc { margin: 0; font-size: 14.5px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .sheet .size-grid { margin-bottom: 12px; }
+  .sheet .size-btn { min-height: 54px; }
+  .sheet-add { width: 100%; min-height: 50px; font-size: 18px; }
+  @keyframes sheetUp { from { transform: translateY(40px); opacity: 0.6; } to { transform: none; opacity: 1; } }
+  @keyframes sheetFade { from { opacity: 0; } to { opacity: 1; } }
+  @media (max-width: 520px) {
+    .menu-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .menu-card .menu-img-wrap { height: auto; }
+    .menu-card .menu-body { padding: 8px 10px 10px; }
+    .menu-card .menu-title { font-size: 15.5px; }
+  }
+
+  /* ===== ช่องวันที่ iPhone Safari ไม่ล้นกรอบ ===== */
+  .form-row > div { min-width: 0; }
+  input[type="date"] { display: block; width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; -webkit-appearance: none; appearance: none; min-height: 50px; text-align: left; }
+  input[type="date"]::-webkit-date-and-time-value { text-align: left; }
+
+  /* ===== กล่องโอนมัดจำแบบกระชับ ===== */
+  .bank-box { padding: 10px 12px; margin: 8px 0; }
+  .bank-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 0; font-size: 16px; }
+  .bank-amt { display: inline; font-size: 22px; margin: 0; }
+  .bank-remain { font-size: 13.5px; margin-bottom: 4px; }
+  .pp-box { padding: 6px 8px; margin: 6px 0; }
+  .pp-qr { width: 160px; height: 160px; max-width: 60%; }
+  .pp-hint { font-size: 13px; margin-top: 4px; }
+  .pp-save { color: var(--primary); font-weight: 700; white-space: nowrap; }
+  .bank-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #fff; border: 1px solid #FED7AA; border-radius: 10px; padding: 6px 6px 6px 10px; font-size: 14.5px; }
+  .bank-txt { min-width: 0; line-height: 1.35; }
+  .bank-line .btn { flex: 0 0 auto; min-height: 44px; }
+  .bank-fold { margin: 8px 0; }
+  .bank-fold > summary { cursor: pointer; list-style: none; min-height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border: 2px solid #FDBA74; border-radius: 12px; background: #FFF7ED; color: #9A3412; font-weight: 800; }
+  .bank-fold > summary::-webkit-details-marker { display: none; }
+  .bank-fold > summary::after { content: '▾'; }
+  .bank-fold[open] > summary::after { content: '▴'; }

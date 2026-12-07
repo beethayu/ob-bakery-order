@@ -56,8 +56,10 @@ function renderStatusCards(list) {
   if (!list || !list.length) {
     return `<div class="card" style="text-align:center;color:var(--muted)">ไม่พบออเดอร์ที่ค้นหา กรุณาตรวจสอบรหัสออเดอร์อีกครั้งครับ</div>`;
   }
+  const needDep = o => o.customerType === 'new' && String(o.status).includes('มัดจำ');
+  const waitCount = list.filter(needDep).length;
   return list.map(o => {
-    const needDeposit = o.customerType === 'new' && String(o.status).includes('มัดจำ');
+    const needDeposit = needDep(o);
     return `
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
@@ -74,10 +76,10 @@ function renderStatusCards(list) {
         ยอดรวมทั้งหมด: ${fmt(o.total)} บาท
       </div>
       ${needDeposit ? `
-        ${renderBankBox(o.total, o.delivery && o.delivery.fee)}
-        <div style="font-size:14px;color:var(--muted);margin-bottom:8px">
-          📌 กดปุ่มด้านล่างเพื่อ <b>ก๊อปปี้รหัสออเดอร์อัตโนมัติ</b> จากนั้นเข้าแชทแล้วกด <b>วาง (Paste)</b> ส่งพร้อมรูปสลิปได้เลยครับ
-        </div>
+        ${waitCount > 1
+          ? `<details class="bank-fold"><summary>💳 แสดง QR / เลขบัญชีโอนมัดจำ</summary>${renderBankBox(o.total, o.delivery && o.delivery.fee)}</details>`
+          : renderBankBox(o.total, o.delivery && o.delivery.fee)}
+        <div class="done-steps">📌 โอนแล้วกดปุ่มด้านล่าง → วาง (Paste) ในแชทพร้อมสลิป</div>
         <button type="button" class="btn btn-fb" style="width:100%" onclick="copyAndOpenFbChatFromStatus('${esc(o.code)}')">
           💬 ก๊อปปี้รหัส ${esc(o.code)} + เปิดแชทส่งสลิป
         </button>

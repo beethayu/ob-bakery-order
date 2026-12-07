@@ -256,7 +256,7 @@
     color: var(--primary-dark);
     margin-bottom: 6px;
   }
-  input[type="text"], input[type="tel"], input[type="date"], input[type="url"], select, textarea {
+  input[type="text"], input[type="tel"], input[type="date"], input[type="time"], input[type="url"], select, textarea {
     width: 100%;
     padding: 12px 14px;
     font-family: inherit;
@@ -641,7 +641,7 @@
   .co .cust-type-grid.co-slots { grid-template-columns: 1fr 1fr; }
   @media (max-width: 520px) {
     .co label.field-lbl { font-size: 15px; margin-bottom: 4px; line-height: 1.3; }
-    .co input[type="text"], .co input[type="tel"], .co input[type="url"], .co input[type="date"], .co select, .co textarea { font-size: 16px; padding: 10px 12px; min-height: 48px; }
+    .co input[type="text"], .co input[type="tel"], .co input[type="url"], .co input[type="date"], .co input[type="time"], .co select, .co textarea { font-size: 16px; padding: 10px 12px; min-height: 48px; }
     .co .cust-card h4 { font-size: 15px; }
     .co .cust-card p { font-size: 13px; }
     .co .ox-digits input { font-size: 20px; }
@@ -680,7 +680,7 @@
   .ox-need-msg { margin-top: 6px; font-size: 13.5px; font-weight: 700; color: #B91C1C; }
   .ox-detail { font-size: 12.5px; line-height: 1.4; color: #6B4A33; margin-top: 5px; }
   .lb-detail { margin-top: 2px; font-size: 14.5px; color: var(--muted); }
-  @media (max-width: 520px) { .co-grid2 input[type="date"] { padding: 10px 8px; } }
+  @media (max-width: 520px) { .co-grid2 input[type="date"], .co-grid2 input[type="time"] { padding: 10px 8px; } }
   .st-fee { font-size: 14px; color: var(--muted); margin-top: 2px; }
 
   /* ===== เช็กระยะจัดส่ง ===== */
@@ -741,3 +741,16 @@
   /* กันหน้าเว็บขยับซ้าย-ขวาตอนเปิด/ปิดป๊อปอัป (Windows: แถบเลื่อนหายตอน overflow hidden) */
   html { scrollbar-gutter: stable; }
   .in-cart[hidden] { display: none; }
+
+  /* ===== เวลารับเค้ก: input time + ปุ่มลัด ===== */
+  .co-grid2 input[type="date"], .co-grid2 input[type="time"] { display: block; width: 100%; min-width: 0; box-sizing: border-box; min-height: 46px; font-size: 16px; -webkit-appearance: none; appearance: none; background: #fff; text-align: left; }
+  .co-grid2 input[type="time"]::-webkit-date-and-time-value, .co-grid2 input[type="date"]::-webkit-date-and-time-value { text-align: left; }
+  .time-chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: -2px 0 4px; }
+  .time-chip { min-height: 44px; min-width: 0; padding: 4px 2px; border: 1.5px solid var(--border); border-radius: 10px; background: #fff; color: var(--primary-dark); font-family: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  .time-chip small { font-size: 11.5px; color: var(--muted); }
+  .time-chip b { font-size: 15px; }
+  .time-chip.active { background: var(--surface-warm, #FFF3E0); border-color: var(--primary-dark); box-shadow: 0 0 0 2px rgba(92,51,23,0.15); }
+  .time-chip.active small { color: var(--primary-dark); }
+  .time-hint { margin: 0 0 8px; }
+  /* วันที่ + เวลา สูงเท่ากันทุกขนาดจอ */
+  .co-grid2 input[type="date"], .co-grid2 input[type="time"] { height: 48px; min-height: 48px; padding-top: 0; padding-bottom: 0; line-height: 48px; }

@@ -64,13 +64,14 @@ function viewCheckout() {
         </div>
         <div ${isDeliv ? 'hidden' : ''}>
           <label class="field-lbl" for="fTime">เวลารับเค้ก *</label>
-          <select id="fTime" onchange="formState.pickupTime=this.value">
-            ${['06:30', '07:00', '07:30', '08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00'].map(t =>
-              `<option value="${t}" ${formState.pickupTime===t?'selected':''}>${t} น.</option>`
-            ).join('')}
-          </select>
+          <input type="time" id="fTime" value="${esc(formState.pickupTime || '10:00')}" required oninput="setPickupTime(this.value, true)" onchange="setPickupTime(this.value, true)">
         </div>
       </div>
+      ${isDeliv ? '' : `
+      <div class="time-chips" role="group" aria-label="เวลาแนะนำ">
+        ${TIME_CHIPS.map(c => `<button type="button" class="time-chip${(formState.pickupTime || '10:00') === c.t ? ' active' : ''}" data-t="${c.t}" onclick="setPickupTime('${c.t}')"><small>${c.lbl}</small><b>${c.t}</b></button>`).join('')}
+      </div>
+      <div class="field-hint time-hint">🏠 ร้านอยู่บ้าน รับได้ตลอดตั้งแต่เช้าตรู่ – ค่ำ</div>`}
       ${closedListHtml()}
       <div id="fQuota"></div>
       <div id="fDateWarn">${isClosedDate(formState.pickupDate) ? `<div class="notice-box notice-amber" style="margin-top:8px">⛔ ขออภัย วันที่ ${formatThaiDate(formState.pickupDate)} คิวอบเต็มแล้ว กรุณาเลือกวันอื่นครับ</div>` : ""}</div>
@@ -182,6 +183,14 @@ function toggleReceipt(on) {
   if (box) box.hidden = !on;
   if (on) { const f = document.getElementById('fReceiptName'); if (f) f.focus(); }
 }
+// ปุ่มลัดเวลารับเค้ก (รับเองที่ร้าน) · ไม่วาดหน้าใหม่ แค่ใส่ค่า + ไฮไลต์ปุ่มที่ตรง
+const TIME_CHIPS = [{ t: '06:30', lbl: 'เช้าตรู่' }, { t: '09:00', lbl: 'เช้า' }, { t: '12:00', lbl: 'เที่ยง' }, { t: '17:00', lbl: 'เย็น' }];
+function setPickupTime(v, fromInput) {
+  formState.pickupTime = v || '';
+  const f = document.getElementById('fTime');
+  if (f && !fromInput) { f.value = v; if (typeof clearFieldError === 'function') clearFieldError(f); }
+  document.querySelectorAll('.time-chip').forEach(b => b.classList.toggle('active', b.dataset.t === v));
+}
 function setDeliveryMethod(m) { formState.deliveryMethod = m; render(); if (m === 'delivery' && formState.deliveryMap) checkDistance(); }
 function setDeliveryZone(z) { formState.deliveryZone = z; render(); }
 function setDeliverySlot(s) { formState.deliverySlot = s; render(); }
@@ -242,6 +251,8 @@ function collectOrderForm() {
   if (!dateVal || dateVal < minDate) bad('fDate', `เลือกวันล่วงหน้าอย่างน้อย 2 วัน (ตั้งแต่ ${formatThaiDate(minDate)})`);
   else if (isClosedDate(dateVal)) bad('fDate', `วันที่ ${formatThaiDate(dateVal)} คิวอบเต็มแล้ว กรุณาเลือกวันอื่น`);
   else { const q = quotaBlockMsg(dateVal); if (q) bad('fDate', q); }
+  // เวลารับ (รับเอง)
+  if (!isDeliv && !/^\d{1,2}:\d{2}/.test(timeVal || '')) bad('fTime', 'กรุณาเลือกเวลารับเค้ก');
   // จัดส่ง
   if (isDeliv) {
     if (!DELIVERY_CONFIG.zones.some(z => z.id === formState.deliveryZone)) bad('fZoneWrap', 'กรุณาเลือกโซนจัดส่ง (หรือปักหมุด/กด "ใช้ตำแหน่งตอนนี้" ให้ระบบเลือกให้)');

@@ -55,7 +55,7 @@ function addonGroups(list) {
 // HTML สรุปแยก 2 หมวด (หน้าสั่งสำเร็จ / เช็กสถานะ / ตะกร้า)
 function addonSummaryHtml(list) {
   const g = addonGroups(list);
-  const sec = (title, arr) => arr.length ? `<div class="ad-sum"><b>${title}</b>${arr.map(a => `<div>• ${esc(addonLineText(a))}</div>`).join('')}</div>` : '';
+  const sec = (title, arr) => arr.length ? `<div class="ox-sum"><b>${title}</b>${arr.map(a => `<div>• ${esc(addonLineText(a))}</div>`).join('')}</div>` : '';
   return sec('🎁 ของแถม', g.free) + sec('🛍️ ของเสริม', g.paid);
 }
 function addonSummaryText(list) {
@@ -102,31 +102,31 @@ function addonValidateMsg() {
 
 // ---------- หน้าจอเลือกของแถม/ของเสริม (ส่วนที่ 2 หน้าตะกร้า · กางตลอด ไม่พับ) ----------
 function addonThumbHtml(a) {
-  return `<button type="button" class="ad-th" aria-label="ดูรูปใหญ่ ${esc(a.name)}" onclick="openAddonLightbox('${a.id}', 0, this)">
+  return `<button type="button" class="ox-th" aria-label="ดูรูปใหญ่ ${esc(a.name)}" onclick="openAddonLightbox('${a.id}', 0, this)">
       <img src="${a.imgs[0]}" alt="" width="44" height="44" decoding="async" onerror="addonImgFail(this)">
-      <span class="ad-fallback" aria-hidden="true">${a.emoji}</span>
+      <span class="ox-fallback" aria-hidden="true">${a.emoji}</span>
     </button>`;
 }
 function addonQtyHtml(a) {
   const q = addonQty(a.id);
-  return `<div class="ad-qty">
-      <button type="button" class="ad-qb" aria-label="ลด ${esc(a.short)}" onclick="changeAddon('${a.id}', -1)"${q ? '' : ' disabled'}>−</button>
+  return `<div class="ox-qty">
+      <button type="button" class="ox-qb" aria-label="ลด ${esc(a.short)}" onclick="changeAddon('${a.id}', -1)"${q ? '' : ' disabled'}>−</button>
       <b>${q}</b>
-      <button type="button" class="ad-qb" aria-label="เพิ่ม ${esc(a.short)}" onclick="changeAddon('${a.id}', 1)">+</button>
+      <button type="button" class="ox-qb" aria-label="เพิ่ม ${esc(a.short)}" onclick="changeAddon('${a.id}', 1)">+</button>
     </div>`;
 }
 // การ์ดป้าย/เทียนฟรี (วาง 2 คอลัมน์): รูป+ชื่อด้านบน ปุ่มจำนวนด้านล่าง
 function addonTileHtml(a) {
-  return `<div class="ad-tile${addonQty(a.id) ? ' on' : ''}">
-      <div class="ad-top">${addonThumbHtml(a)}<div class="ad-name">${esc(a.short)}</div></div>
+  return `<div class="ox-tile${addonQty(a.id) ? ' on' : ''}">
+      <div class="ox-top">${addonThumbHtml(a)}<div class="ox-name">${esc(a.short)}</div></div>
       ${addonQtyHtml(a)}
     </div>`;
 }
 // การ์ดของเสริม (2 คอลัมน์): รูป+ชื่อ+ราคา ด้านบน ปุ่มจำนวนด้านล่าง
 function addonPaidTileHtml(a) {
-  return `<div class="ad-tile${addonQty(a.id) ? ' on' : ''}">
-      <div class="ad-top">${addonThumbHtml(a)}<div class="ad-info"><div class="ad-name">${esc(a.short)}</div>
-        <div class="ad-price">${fmt(a.price)} บ./${a.unit}${a.imgs.length > 1 ? ` · <button type="button" class="ad-link" onclick="openAddonLightbox('${a.id}', 1)">ดูขนาด</button>` : ''}</div></div></div>
+  return `<div class="ox-tile${addonQty(a.id) ? ' on' : ''}">
+      <div class="ox-top">${addonThumbHtml(a)}<div class="ox-info"><div class="ox-name">${esc(a.short)}</div>
+        <div class="ox-price">${fmt(a.price)} บ./${a.unit}${a.imgs.length > 1 ? ` · <button type="button" class="ox-link" onclick="openAddonLightbox('${a.id}', 1)">ดูขนาด</button>` : ''}</div></div></div>
       ${addonQtyHtml(a)}
     </div>`;
 }
@@ -138,9 +138,9 @@ function addonImgFail(img) {
 
 function quotaBarHtml(label, unit, info) {
   const { quota, used } = info;
-  if (!quota) return `<div class="ad-bar warn">ยังไม่มีเค้กปอนด์ในตะกร้า · ${label}คิด${unit}ละ ${ADDON_EXTRA_PRICE} บ.</div>`;
+  if (!quota) return `<div class="ox-bar warn">ยังไม่มีเค้กปอนด์ในตะกร้า · ${label}คิด${unit}ละ ${ADDON_EXTRA_PRICE} บ.</div>`;
   const extra = Math.max(0, used - quota);
-  return `<div class="ad-bar${extra ? ' warn' : ''}">${label}: ฟรี ${quota} ${unit} · เลือกแล้ว ${used}${extra ? ` · เกิน ${extra} = <b>+${fmt(extra * ADDON_EXTRA_PRICE)} บ.</b>` : ` <span class="ad-sub">(เกินคิด ${ADDON_EXTRA_PRICE} บ./${unit})</span>`}</div>`;
+  return `<div class="ox-bar${extra ? ' warn' : ''}">${label}: ฟรี ${quota} ${unit} · เลือกแล้ว ${used}${extra ? ` · เกิน ${extra} = <b>+${fmt(extra * ADDON_EXTRA_PRICE)} บ.</b>` : ` <span class="ox-sub">(เกินคิด ${ADDON_EXTRA_PRICE} บ./${unit})</span>`}</div>`;
 }
 
 function addonPickerHtml() {
@@ -151,21 +151,21 @@ function addonPickerHtml() {
     const numItem = ADDON_ITEMS.find(a => a.needDigits);
     const numQty = numItem ? addonQty(numItem.id) : 0;
     return `
-    <div class="card ad-card" id="addonSection">
-      <h2 class="ad-h2">🎁 2. ของแถมฟรี และของเสริม</h2>
-      <div class="ad-sec">🎁 ของแถมฟรี <span class="ad-sub">(ฟรีตามจำนวนเค้กปอนด์ · ไม่นับกล้วยหอม)</span></div>
+    <div class="card ox-card" id="extrasSection">
+      <h2 class="ox-h2">🎁 2. ของแถมฟรี และของเสริม</h2>
+      <div class="ox-sec">🎁 ของแถมฟรี <span class="ox-sub">(ฟรีตามจำนวนเค้กปอนด์ · ไม่นับกล้วยหอม)</span></div>
       ${quotaBarHtml('ป้ายปัก (เลือกได้ทุกแบบ)', 'ชิ้น', qt.topper)}
-      <div class="ad-grid2">${toppers.map(addonTileHtml).join('')}</div>
+      <div class="ox-grid2">${toppers.map(addonTileHtml).join('')}</div>
       ${quotaBarHtml('เทียนวันเกิด', 'กล่อง', qt.candle)}
-      <div class="ad-grid2">${candle.map(addonTileHtml).join('')}</div>
-      <div class="ad-sec ad-sec2">🛍️ ของเสริม <span class="ad-sub">(จ่ายเพิ่ม)</span></div>
-      <div class="ad-grid2">${ADDON_ITEMS.map(addonPaidTileHtml).join('')}</div>
+      <div class="ox-grid2">${candle.map(addonTileHtml).join('')}</div>
+      <div class="ox-sec ox-sec2">🛍️ ของเสริม <span class="ox-sub">(จ่ายเพิ่ม)</span></div>
+      <div class="ox-grid2">${ADDON_ITEMS.map(addonPaidTileHtml).join('')}</div>
       ${numQty ? `
-      <div class="ad-digits">
-        <label for="fCandleDigits">🔢 ตัวเลขบนเทียน * <span class="ad-sub">(เลข 1 ตัว = เทียน 1 ตัว)</span></label>
+      <div class="ox-digits">
+        <label for="fCandleDigits">🔢 ตัวเลขบนเทียน * <span class="ox-sub">(เลข 1 ตัว = เทียน 1 ตัว)</span></label>
         <input id="fCandleDigits" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="เช่น 35 หรือ 2027" value="${esc(formState.candleDigits || '')}" oninput="inputCandleDigits(this)" onchange="commitCandleDigits(this)">
       </div>` : ''}
-      <div class="ad-tip">แตะรูปเพื่อดูภาพใหญ่ · ไม่เอาของแถม ข้ามส่วนนี้ได้เลย</div>
+      <div class="ox-tip">แตะรูปเพื่อดูภาพใหญ่ · ไม่เอาของแถม ข้ามส่วนนี้ได้เลย</div>
     </div>`;
   } catch (e) {
     console.error(e);
@@ -183,11 +183,11 @@ function openAddonLightbox(id, i, btn) {
   paintLightbox();
 }
 function paintLightbox() {
-  let el = document.getElementById('adLightbox');
+  let el = document.getElementById('oxLightbox');
   if (!lbState) { if (el) el.remove(); document.removeEventListener('keydown', lbKey); return; }
   if (!el) {
     el = document.createElement('div');
-    el.id = 'adLightbox';
+    el.id = 'oxLightbox';
     el.className = 'lb';
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-modal', 'true');

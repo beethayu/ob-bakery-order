@@ -15,7 +15,7 @@ function viewCheckout() {
       <h2 style="margin:0 0 12px;color:var(--primary-dark)">🛒 1. ตรวจสอบรายการเค้กในตะกร้า</h2>
       ${cart.map((c, idx) => `
         <div class="cart-row">
-          <div class="cr-name"><b>${esc(c.name)}</b> <span>${esc(c.sizeLabel)} · ชิ้นละ ${fmt(c.price)} บ.</span></div>
+          <div class="cr-name"><b>${esc(c.name)}</b> <span>${esc(sizeText(c.sizeLabel))} · ชิ้นละ ${fmt(c.price)} บ.</span></div>
           <div class="cr-line">
             <div class="qty-ctrl">
               <button type="button" class="qty-btn" aria-label="ลดจำนวน" onclick="changeCartQty(${idx}, -1)">−</button>
@@ -28,7 +28,7 @@ function viewCheckout() {
       `).join('')}
       <div class="cr-total"><span>${addonSum ? 'ยอดรวม (รวมของแถม/เสริม)' : 'ยอดรวมค่าเค้ก'}</span><span>${fmt(total)} บาท</span></div>
       ${addonSum ? `<div class="cr-sub"><span>ในนี้เป็นค่าของแถมเกินสิทธิ์/ของเสริม</span><span>${fmt(addonSum)} บาท</span></div>` : ''}
-      ${selectedAddons().length ? `<div class="ad-cart-sum">${addonSummaryHtml(selectedAddons())}</div>` : ''}
+      ${selectedAddons().length ? `<div class="ox-cart-sum">${addonSummaryHtml(selectedAddons())}</div>` : ''}
       ${isDeliv ? `<div style="display:flex;justify-content:space-between;padding-top:6px;font-size:17px;color:var(--muted)">
         <span>ค่าจัดส่ง (ชำระวันส่งของ)</span>
         <span>${dv.fee ? fmt(dv.fee) + ' บาท' : 'ส่งฟรี'}</span>

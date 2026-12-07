@@ -37,10 +37,10 @@ const MENU_ITEMS = [
     photo: 'assets/cake-almond.jpg',
     desc: 'เค้กกาแฟเนื้อนุ่มหอมกรุ่น สลับชั้นบัตเตอร์ครีมกาแฟละมุนลิ้น จัดเต็มท็อปปิ้งคาราเมลอัลมอนด์อบกรอบ หอมมันเคี้ยวเพลิน',
     options: [
-      { label: '1 ปอนด์ (6")', size: 1, price: 390 },
-      { label: '2 ปอนด์ (7")', size: 2, price: 690 },
-      { label: '3 ปอนด์ (8")', size: 3, price: 990 },
-      { label: '4 ปอนด์ (10")', size: 4, price: 1290 }
+      { label: '1 ปอนด์', size: 1, price: 390 },
+      { label: '2 ปอนด์', size: 2, price: 690 },
+      { label: '3 ปอนด์', size: 3, price: 990 },
+      { label: '4 ปอนด์', size: 4, price: 1290 }
     ]
   },
   {
@@ -50,10 +50,10 @@ const MENU_ITEMS = [
     photo: 'assets/cake-almond.jpg',
     desc: 'เค้กช็อกโกแลตเนื้อนุ่มเข้มข้น ตัดด้วยบัตเตอร์ครีมเนียนละมุน ท็อปคาราเมลอัลมอนด์อบกรอบเต็มหน้า หอมมันลงตัว',
     options: [
-      { label: '1 ปอนด์ (6")', size: 1, price: 390 },
-      { label: '2 ปอนด์ (7")', size: 2, price: 690 },
-      { label: '3 ปอนด์ (8")', size: 3, price: 990 },
-      { label: '4 ปอนด์ (10")', size: 4, price: 1290 }
+      { label: '1 ปอนด์', size: 1, price: 390 },
+      { label: '2 ปอนด์', size: 2, price: 690 },
+      { label: '3 ปอนด์', size: 3, price: 990 },
+      { label: '4 ปอนด์', size: 4, price: 1290 }
     ]
   },
   {
@@ -63,10 +63,10 @@ const MENU_ITEMS = [
     photo: 'assets/cake-choc-ny.jpg',
     desc: 'เนื้อเค้กช็อกโกแลตนุ่มฟู เคลือบซอสช็อกโกแลตหน้านิ่มเข้มข้น หอมละมุน หวานกำลังดี ละลายในปากทุกคำ',
     options: [
-      { label: '1 ปอนด์ (6")', size: 1, price: 350 },
-      { label: '2 ปอนด์ (7")', size: 2, price: 620 },
-      { label: '3 ปอนด์ (8")', size: 3, price: 890 },
-      { label: '4 ปอนด์ (10")', size: 4, price: 1190 }
+      { label: '1 ปอนด์', size: 1, price: 350 },
+      { label: '2 ปอนด์', size: 2, price: 620 },
+      { label: '3 ปอนด์', size: 3, price: 890 },
+      { label: '4 ปอนด์', size: 4, price: 1190 }
     ]
   },
   {
@@ -76,10 +76,10 @@ const MENU_ITEMS = [
     photo: 'assets/cake-orange.jpg',
     desc: 'เนื้อเค้กส้มนุ่มเบา ราดซอสส้มโฮมเมดรสเปรี้ยวอมหวานฉ่ำๆ สดชื่นไม่เลี่ยน ท็อปด้วยเนื้อส้มแมนดารินหวานฉ่ำเต็มหน้า',
     options: [
-      { label: '1 ปอนด์ (6")', size: 1, price: 320 },
-      { label: '2 ปอนด์ (7")', size: 2, price: 550 },
-      { label: '3 ปอนด์ (8")', size: 3, price: 790 },
-      { label: '4 ปอนด์ (10")', size: 4, price: 990 }
+      { label: '1 ปอนด์', size: 1, price: 320 },
+      { label: '2 ปอนด์', size: 2, price: 550 },
+      { label: '3 ปอนด์', size: 3, price: 790 },
+      { label: '4 ปอนด์', size: 4, price: 990 }
     ]
   },
   {
@@ -90,10 +90,10 @@ const MENU_ITEMS = [
     emoji: '☕',
     desc: 'เนื้อเค้กกาแฟชิฟฟ่อนนุ่มเบา หอมกลิ่นกาแฟคั่วอ่อนๆ ปาดด้วยบัตเตอร์ครีมกาแฟเนียนนุ่ม หวานน้อยทานเพลินไม่เลี่ยน',
     options: [
-      { label: '1 ปอนด์ (6")', size: 1, price: 320 },
-      { label: '2 ปอนด์ (7")', size: 2, price: 550 },
-      { label: '3 ปอนด์ (8")', size: 3, price: 790 },
-      { label: '4 ปอนด์ (10")', size: 4, price: 990 }
+      { label: '1 ปอนด์', size: 1, price: 320 },
+      { label: '2 ปอนด์', size: 2, price: 550 },
+      { label: '3 ปอนด์', size: 3, price: 790 },
+      { label: '4 ปอนด์', size: 4, price: 990 }
     ]
   },
   {
@@ -104,10 +104,10 @@ const MENU_ITEMS = [
     emoji: '🍫',
     desc: 'เค้กช็อกโกแลตเนื้อนุ่มละมุน ปาดด้วยบัตเตอร์ครีมช็อกโกแลตเข้มข้น เนื้อครีมเนียนเบา หอมมันกำลังดี',
     options: [
-      { label: '1 ปอนด์ (6")', size: 1, price: 320 },
-      { label: '2 ปอนด์ (7")', size: 2, price: 550 },
-      { label: '3 ปอนด์ (8")', size: 3, price: 790 },
-      { label: '4 ปอนด์ (10")', size: 4, price: 990 }
+      { label: '1 ปอนด์', size: 1, price: 320 },
+      { label: '2 ปอนด์', size: 2, price: 550 },
+      { label: '3 ปอนด์', size: 3, price: 790 },
+      { label: '4 ปอนด์', size: 4, price: 990 }
     ]
   },
   {
@@ -119,9 +119,9 @@ const MENU_ITEMS = [
     emoji: '🍰',
     desc: 'เค้กเนยวานิลลาสูตรโฮมเมด หอมกลิ่นเนยสดและวานิลลาตั้งแต่เปิดกล่อง เนื้อนุ่มฉ่ำ ทานคู่กาแฟหรือชาเข้ากันสุดๆ',
     options: [
-      { label: '1 ปอนด์ (6")', size: 1, price: 250 },
-      { label: '2 ปอนด์ (7")', size: 2, price: 450 },
-      { label: '3 ปอนด์ (8")', size: 3, price: 650 }
+      { label: '1 ปอนด์', size: 1, price: 250 },
+      { label: '2 ปอนด์', size: 2, price: 450 },
+      { label: '3 ปอนด์', size: 3, price: 650 }
     ]
   },
   {

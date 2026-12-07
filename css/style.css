@@ -488,34 +488,34 @@
   .top-actions .nav-tab.active { background: #FFD27A; color: #3B1F10; border-color: #FFD27A; font-weight: 800; box-shadow: 0 2px 8px rgba(0,0,0,0.35), 0 0 0 2px rgba(255,210,122,0.35); }
 
   /* ===== ของแถม/ของเสริม (addons.js) ===== */
-  .ad-sub { font-size: 12.5px; font-weight: 500; color: var(--muted); }
-  .ad-bar { background: var(--green-soft); color: #14532D; border: 1px solid #86EFAC; border-radius: 10px; padding: 6px 10px; font-size: 13.5px; margin: 8px 0 6px; }
-  .ad-bar.warn { background: var(--accent-soft); color: #78350F; border-color: #FDE68A; }
-  .ad-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  @media (min-width: 760px) { .ad-grid2 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-  .ad-tile { min-width: 0; background: #fff; border: 1.5px solid var(--border); border-radius: 12px; padding: 6px; box-sizing: border-box; }
-  .ad-tile.on { border-color: var(--primary); background: var(--accent-soft); }
-  .ad-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
-  .ad-th { position: relative; flex: 0 0 44px; width: 44px; height: 44px; padding: 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: #fff; cursor: zoom-in; }
-  .ad-th img { width: 44px; height: 44px; object-fit: cover; display: block; }
-  .ad-fallback { display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0; align-items: center; justify-content: center; font-size: 22px; line-height: 1; }
-  .ad-th.noimg { cursor: default; background: var(--surface-warm); }
-  .ad-th.noimg .ad-fallback { display: flex; }
-  .ad-name { font-weight: 700; font-size: 13.5px; line-height: 1.3; color: var(--primary-dark); min-width: 0; overflow-wrap: anywhere; }
-  .ad-qty { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-top: 6px; }
-  .ad-qty b { font-size: 16px; min-width: 22px; text-align: center; }
-  .ad-qb { flex: 0 0 40px; width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-warm); font-family: inherit; font-size: 20px; font-weight: 800; line-height: 1; color: var(--primary-dark); cursor: pointer; padding: 0; }
-  .ad-qb:disabled { opacity: .4; cursor: default; }
-  .ad-info { flex: 1; min-width: 0; }
-  .ad-price { font-size: 13px; color: var(--muted); font-weight: 700; }
-  .ad-link { border: 0; background: none; padding: 0; font: inherit; color: var(--fb); text-decoration: underline; cursor: pointer; }
-  .ad-tip { font-size: 12.5px; color: var(--muted); margin-top: 8px; }
-  .ad-digits { background: var(--accent-soft); border: 1px solid #FDE68A; border-radius: 12px; padding: 10px 12px; margin-top: 8px; }
-  .ad-digits label { display: block; font-weight: 800; color: #78350F; margin-bottom: 6px; font-size: 14.5px; }
-  .ad-digits input { width: 100%; box-sizing: border-box; font-size: 20px; letter-spacing: 2px; }
-  .ad-sum { margin-top: 6px; }
-  .ad-cart-sum { border-top: 1px dashed var(--border); margin-top: 10px; padding-top: 6px; font-size: 15px; }
-  .ad-topper-note { background: var(--surface-warm); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 15px; min-height: 44px; box-sizing: border-box; }
+  .ox-sub { font-size: 12.5px; font-weight: 500; color: var(--muted); }
+  .ox-bar { background: var(--green-soft); color: #14532D; border: 1px solid #86EFAC; border-radius: 10px; padding: 6px 10px; font-size: 13.5px; margin: 8px 0 6px; }
+  .ox-bar.warn { background: var(--accent-soft); color: #78350F; border-color: #FDE68A; }
+  .ox-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  @media (min-width: 760px) { .ox-grid2 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .ox-tile { min-width: 0; background: #fff; border: 1.5px solid var(--border); border-radius: 12px; padding: 6px; box-sizing: border-box; }
+  .ox-tile.on { border-color: var(--primary); background: var(--accent-soft); }
+  .ox-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .ox-th { position: relative; flex: 0 0 44px; width: 44px; height: 44px; padding: 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: #fff; cursor: zoom-in; }
+  .ox-th img { width: 44px; height: 44px; object-fit: cover; display: block; }
+  .ox-fallback { display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0; align-items: center; justify-content: center; font-size: 22px; line-height: 1; }
+  .ox-th.noimg { cursor: default; background: var(--surface-warm); }
+  .ox-th.noimg .ox-fallback { display: flex; }
+  .ox-name { font-weight: 700; font-size: 13.5px; line-height: 1.3; color: var(--primary-dark); min-width: 0; overflow-wrap: anywhere; }
+  .ox-qty { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-top: 6px; }
+  .ox-qty b { font-size: 16px; min-width: 22px; text-align: center; }
+  .ox-qb { flex: 0 0 40px; width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-warm); font-family: inherit; font-size: 20px; font-weight: 800; line-height: 1; color: var(--primary-dark); cursor: pointer; padding: 0; }
+  .ox-qb:disabled { opacity: .4; cursor: default; }
+  .ox-info { flex: 1; min-width: 0; }
+  .ox-price { font-size: 13px; color: var(--muted); font-weight: 700; }
+  .ox-link { border: 0; background: none; padding: 0; font: inherit; color: var(--fb); text-decoration: underline; cursor: pointer; }
+  .ox-tip { font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+  .ox-digits { background: var(--accent-soft); border: 1px solid #FDE68A; border-radius: 12px; padding: 10px 12px; margin-top: 8px; }
+  .ox-digits label { display: block; font-weight: 800; color: #78350F; margin-bottom: 6px; font-size: 14.5px; }
+  .ox-digits input { width: 100%; box-sizing: border-box; font-size: 20px; letter-spacing: 2px; }
+  .ox-sum { margin-top: 6px; }
+  .ox-cart-sum { border-top: 1px dashed var(--border); margin-top: 10px; padding-top: 6px; font-size: 15px; }
+  .ox-topper-note { background: var(--surface-warm); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 15px; min-height: 44px; box-sizing: border-box; }
   .lb { position: fixed; inset: 0; z-index: 200; background: rgba(20,10,5,0.8); display: flex; align-items: center; justify-content: center; padding: 16px; }
   .lb-box { position: relative; background: #fff; border-radius: 16px; padding: 12px; max-width: min(560px, 100%); width: 100%; max-height: 100%; overflow: auto; text-align: center; box-sizing: border-box; }
   .lb-box img { width: 100%; height: auto; max-height: 70vh; object-fit: contain; display: block; border-radius: 10px; }
@@ -603,7 +603,7 @@
   .st-code { font-size: 16px; color: var(--primary-dark); letter-spacing: .3px; }
   .st-meta { font-size: 13.5px; color: var(--muted); margin-bottom: 6px; line-height: 1.5; }
   .st-items { font-size: 14px; line-height: 1.55; }
-  .st-items .ad-sum { font-size: 13.5px; }
+  .st-items .ox-sum { font-size: 13.5px; }
   .st-total { margin-top: 8px; font-weight: 800; color: var(--primary-dark); font-size: 15px; }
   .st-tip { font-size: 12.5px; color: var(--muted); margin: 10px 0 6px; }
   .btn.st-chat { width: 100%; height: 44px; min-height: 44px; padding: 0 10px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; justify-content: center; }
@@ -618,12 +618,12 @@
   @media (max-width: 520px) { .cr-total { font-size: 16.5px; } }
 
   /* ===== หน้าตะกร้า ส่วนที่ 2 ของแถม/ของเสริม (กางตลอด) + ฟอร์ม 2 คอลัมน์ (ธ.ค. 69) ===== */
-  .ad-h2 { margin: 0 0 6px; color: var(--primary-dark); }
-  .ad-sec { font-weight: 800; font-size: 15.5px; color: var(--primary-dark); margin: 4px 0 0; }
-  .ad-sec2 { margin-top: 14px; padding-top: 10px; border-top: 1px dashed var(--border); }
-  .ad-tile .ad-info { flex: 1; min-width: 0; }
-  .ad-tile .ad-price { font-size: 12.5px; line-height: 1.3; }
-  .ad-grid2 + .ad-digits { margin-top: 10px; }
+  .ox-h2 { margin: 0 0 6px; color: var(--primary-dark); }
+  .ox-sec { font-weight: 800; font-size: 15.5px; color: var(--primary-dark); margin: 4px 0 0; }
+  .ox-sec2 { margin-top: 14px; padding-top: 10px; border-top: 1px dashed var(--border); }
+  .ox-tile .ox-info { flex: 1; min-width: 0; }
+  .ox-tile .ox-price { font-size: 12.5px; line-height: 1.3; }
+  .ox-grid2 + .ox-digits { margin-top: 10px; }
 
   .co-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: end; margin-bottom: 10px; }
   .co-grid2 > div { min-width: 0; }
@@ -644,7 +644,7 @@
     .co input[type="text"], .co input[type="tel"], .co input[type="url"], .co input[type="date"], .co select, .co textarea { font-size: 16px; padding: 10px 12px; min-height: 48px; }
     .co .cust-card h4 { font-size: 15px; }
     .co .cust-card p { font-size: 13px; }
-    .co .ad-digits input { font-size: 20px; }
+    .co .ox-digits input { font-size: 20px; }
     .co .notice-box { font-size: 14.5px; padding: 10px 12px; }
   }
   .co-mapbtns { margin-top: 8px; align-items: stretch; }

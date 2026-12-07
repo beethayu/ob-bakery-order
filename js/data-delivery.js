@@ -5,7 +5,9 @@ const SHOP_LOCATION = { lat: 14.1862893, lng: 99.9379260 };
 const DELIVERY_CONFIG = {
   timeSlots: [
     { id: 'morning', label: 'รอบเช้า', time: '10.00 – 12.00 น.', start: '10:00' },
-    { id: 'evening', label: 'รอบเย็น', time: '16.00 – 18.00 น.', start: '16:00' }
+    { id: 'evening', label: 'รอบเย็น', time: '16.00 – 18.00 น.', start: '16:00' },
+    // ต่อท้าย array (ตัวแรก = ค่าเริ่มต้น "รอบเช้า") · หน้าจอเรียงตามเวลา start
+    { id: 'early', label: 'รอบเช้าตรู่', time: '07.00 – 08.00 น.', start: '07:00', desc: 'ส่งช่วงเช้า · งานบุญเช้า / โรงเรียน / งานเลี้ยงเช้า' }
   ],
   zones: [
     { id: 'thungkhok', name: 'โซนทุ่งคอก / ใกล้เคียง', desc: 'ระยะไม่เกิน 5 กม.', maxKm: 5, fee: 35, freeThreshold: 600 },

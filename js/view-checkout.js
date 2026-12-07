@@ -93,11 +93,11 @@ function viewCheckout() {
           ? `<div class="notice-box notice-green" style="margin-top:10px">🎉 ยอดสั่งครบ ได้ส่งฟรีในโซนนี้</div>`
           : (dv.remainingForFree > 0 ? `<div class="notice-box notice-amber" style="margin-top:10px">สั่งเพิ่มอีก <b>${fmt(dv.remainingForFree)} บาท</b> รับสิทธิ์ส่งฟรี</div>` : '')}
         <label class="field-lbl" style="margin-top:14px">เลือกรอบเวลาจัดส่ง *</label>
-        <div class="cust-type-grid co-slots">
-          ${DELIVERY_CONFIG.timeSlots.map(s => `
-            <div class="cust-card ${formState.deliverySlot===s.id?'active':''}" role="button" tabindex="0" onclick="setDeliverySlot('${s.id}')">
+        <div class="cust-type-grid co-slots co-slots3">
+          ${DELIVERY_CONFIG.timeSlots.slice().sort((a, b) => a.start.localeCompare(b.start)).map(s => `
+            <div class="cust-card ${formState.deliverySlot===s.id?'active':''}${s.desc ? ' slot-wide' : ''}" role="button" tabindex="0" onclick="setDeliverySlot('${s.id}')">
               <h4>${esc(s.label)}</h4>
-              <p>${esc(s.time)}</p>
+              <p>${esc(s.time)}${s.desc ? `<br><span class="slot-desc">${esc(s.desc)}</span>` : ''}</p>
             </div>`).join('')}
         </div>
         <label class="field-lbl" style="margin-top:14px">ที่อยู่ / จุดสังเกต *</label>

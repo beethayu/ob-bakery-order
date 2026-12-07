@@ -754,3 +754,8 @@
   .time-hint { margin: 0 0 8px; }
   /* วันที่ + เวลา สูงเท่ากันทุกขนาดจอ */
   .co-grid2 input[type="date"], .co-grid2 input[type="time"] { height: 48px; min-height: 48px; padding-top: 0; padding-bottom: 0; line-height: 48px; }
+
+  /* รอบส่ง 3 รอบ: มือถือ = เช้าตรู่เต็มแถว + เช้า|เย็น · iPad ขึ้นไป = 3 ช่อง */
+  .co .co-slots3 .slot-wide { grid-column: 1 / -1; }
+  .slot-desc { font-size: 12px; color: var(--muted); }
+  @media (min-width: 700px) { .co .cust-type-grid.co-slots3 { grid-template-columns: repeat(3, 1fr); } .co .co-slots3 .slot-wide { grid-column: auto; } }

@@ -139,7 +139,7 @@ function viewCheckout() {
       </div>
 
       <button type="button" class="btn btn-green co-submit" id="coSubmit" ${isSubmitting ? 'disabled' : ''} onclick="submitOrder()">
-        ${isSubmitting ? '⏳ กำลังส่งออเดอร์เข้าระบบร้าน...' : `✅ ยืนยันการสั่งจองเค้ก (${isDeliv && dv.isTbd ? `${fmt(total)} บาท + ค่าส่งรอร้านแจ้ง` : `${fmt(total + dv.fee)} บาท${dv.fee ? ' รวมค่าส่ง' : ''}`})`}
+        ${isSubmitting ? '⏳ กำลังส่งออเดอร์เข้าระบบร้าน...' : `📋 ตรวจสอบข้อมูลก่อนสั่งจอง (${isDeliv && dv.isTbd ? `${fmt(total)} บาท + ค่าส่งรอร้านแจ้ง` : `${fmt(total + dv.fee)} บาท${dv.fee ? ' รวมค่าส่ง' : ''}`})`}
       </button>
     </div>
   </div>`;
@@ -172,8 +172,18 @@ function setCustType(t) {
   render();
 }
 
-async function submitOrder() {
+// ปุ่มเขียวหน้าตะกร้า: ตรวจฟอร์มครบ → เปิดหน้าต่างสรุปให้ลูกค้าตรวจก่อน (ยังไม่ส่ง)
+let confirmForm = null;
+function submitOrder() {
   if (isSubmitting) return;
+  const f = collectOrderForm();
+  if (!f) return;
+  confirmForm = f;
+  paintConfirmSheet();
+}
+
+// อ่าน+ตรวจฟอร์ม · ไม่ผ่าน = alert แล้วคืน null
+function collectOrderForm() {
   const minDate = getMinDateStr();
   const dateVal = document.getElementById('fDate').value;
   const timeVal = document.getElementById('fTime').value;
@@ -199,9 +209,16 @@ async function submitOrder() {
   if (!nameVal) return alert('กรุณากรอกชื่อผู้สั่งครับ');
   if (!phoneVal) return alert('กรุณากรอกเบอร์โทรศัพท์ครับ');
   if (!isValidThaiPhone(phoneVal)) return alert('เบอร์โทรศัพท์ไม่ถูกต้อง กรุณากรอกเป็นตัวเลข 9-10 หลัก เช่น 081-234-5678 ครับ');
+  return { dateVal, timeVal, topperVal, noteVal, nameVal, phoneVal, fbVal, isDeliv, addrVal, mapVal };
+}
 
+// ปุ่ม "ยืนยันส่งออเดอร์" ในหน้าต่างสรุป → ส่งเข้า Firestore จริง
+async function confirmSubmitOrder() {
+  if (isSubmitting || !confirmForm) return;
+  const { dateVal, timeVal, topperVal, noteVal, nameVal, phoneVal, fbVal, isDeliv, addrVal, mapVal } = confirmForm;
   isSubmitting = true;
   render();
+  paintConfirmSheet();
 
   const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const rand4 = () => { const a = new Uint32Array(4); (window.crypto && crypto.getRandomValues) ? crypto.getRandomValues(a) : a.forEach((_, i) => a[i] = Math.random() * 4294967296); return Array.from(a, n => CODE_CHARS[n % CODE_CHARS.length]).join(''); };
@@ -241,12 +258,14 @@ async function submitOrder() {
     res = await saveOrderToCloud(ord);
   }
   isSubmitting = false;
+  confirmForm = null;
+  paintConfirmSheet();
 
   if (!res.ok) {
     // ส่งไม่สำเร็จ: เก็บตะกร้าไว้ ให้ลูกค้ากดส่งใหม่ (ใช้รหัสเดิม) ห้ามขึ้นหน้า "สั่งสำเร็จ"
     retryOrderMeta = { code: ord.code, createdAtMs: ord.createdAtMs };
     render();
-    alert('❌ ส่งออเดอร์ไม่สำเร็จ (อินเทอร์เน็ตอาจไม่เสถียร)\n\nกรุณากดปุ่ม "ยืนยันการสั่งจอง" อีกครั้ง\nหรือโทร ' + SHOP_INFO.phone + ' / ทักแชทเพจร้านครับ');
+    alert('❌ ส่งออเดอร์ไม่สำเร็จ (อินเทอร์เน็ตอาจไม่เสถียร)\n\nกรุณากดปุ่มสีเขียว แล้วกด "ยืนยันส่งออเดอร์" อีกครั้ง\nหรือโทร ' + SHOP_INFO.phone + ' / ทักแชทเพจร้านครับ');
     return;
   }
 
@@ -263,6 +282,93 @@ async function submitOrder() {
   listenOrderLive(code);
   render();
   window.scrollTo(0, 0);
+}
+
+// ---------- หน้าต่างสรุปก่อนส่งออเดอร์ (bottom sheet แบบเดียวกับ #menuSheet) ----------
+function closeConfirmSheet() { if (isSubmitting) return; confirmForm = null; paintConfirmSheet(); }
+function paintConfirmSheet() {
+  let el = document.getElementById('confirmSheet');
+  if (!confirmForm || currentTab !== 'checkout') {
+    if (el) el.remove();
+    if (typeof menuSheetId === 'undefined' || !menuSheetId) document.body.classList.remove('sheet-open');
+    return;
+  }
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'confirmSheet';
+    el.className = 'sheet-bg';
+    el.onclick = e => { if (e.target === el) closeConfirmSheet(); };
+    document.body.appendChild(el);
+  }
+  document.body.classList.add('sheet-open');
+  el.innerHTML = confirmSheetHtml(confirmForm);
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && confirmForm) closeConfirmSheet(); });
+
+function confirmSheetHtml(f) {
+  const total = cartGoodsTotal();
+  const goods = cart.reduce((s, c) => s + c.price * c.qty, 0);
+  const extra = total - goods;
+  const dv = calcDeliveryFee(f.isDeliv ? 'delivery' : 'pickup', formState.deliveryZone, total);
+  const fee = f.isDeliv ? dv.fee : 0;
+  const tbd = f.isDeliv && dv.isTbd;
+  const isNew = formState.customerType !== 'regular';
+  const dep = isNew ? calcDeposit(total) : 0;
+  const slot = DELIVERY_CONFIG.timeSlots.find(s => s.id === formState.deliverySlot) || DELIVERY_CONFIG.timeSlots[0];
+  const ads = selectedAddons();
+  const missFree = poundCakeCount() > 0 && !ads.some(a => a.kind === 'free');
+  const pin = !f.mapVal ? 'ไม่ได้ปักหมุด (ร้านอาจโทรถามทาง)'
+    : distState && distState.status === 'ok' && distState.link === f.mapVal ? `ปักหมุดแล้ว · ห่างร้านประมาณ ${distState.km.toLocaleString('th-TH', { maximumFractionDigits: 1 })} กม.`
+    : 'ปักหมุดแล้ว';
+  const row = (k, v) => `<div class="cf-row"><span>${k}</span><b>${v}</b></div>`;
+  const sending = isSubmitting;
+  return `
+    <div class="sheet cf-sheet" role="dialog" aria-modal="true" aria-label="ตรวจสอบข้อมูลก่อนส่งออเดอร์">
+      <button type="button" class="sheet-close" aria-label="ปิด" onclick="closeConfirmSheet()" ${sending ? 'disabled' : ''}>✕</button>
+      <h3 class="cf-title">📋 ตรวจสอบข้อมูลก่อนส่งออเดอร์</h3>
+
+      <div class="cf-block">
+        <div class="cf-h">${f.isDeliv ? '🚗 จัดส่ง' : '🏠 รับเองที่ร้าน'}</div>
+        ${f.isDeliv ? `
+          ${row('วันส่ง', esc(formatThaiDate(f.dateVal)))}
+          ${row('รอบ', esc(`${slot.label} ${slot.time}`))}
+          ${row('โซน', esc(dv.zone ? dv.zone.name : '-'))}
+          ${row('ที่อยู่', esc(f.addrVal))}
+          ${row('หมุด', esc(pin))}` : `
+          ${row('วันรับ', esc(formatThaiDate(f.dateVal)))}
+          ${row('เวลา', esc(f.timeVal) + ' น.')}`}
+      </div>
+
+      <div class="cf-block cf-items">
+        <div class="cf-h">🎂 รายการสั่งซื้อ</div>
+        ${cart.map(c => `<div class="cf-row"><span>${esc(c.name)} <small>${esc(sizeText(c.sizeLabel))} × ${c.qty}</small></span><b>${fmt(c.price * c.qty)} บ.</b></div>`).join('')}
+        ${ads.length ? `<div class="cf-ads">${addonSummaryHtml(ads)}</div>` : ''}
+        ${missFree ? `<div class="cf-hint">💡 คุณมีสิทธิ์รับป้ายปัก/เทียนฟรี ยังไม่ได้เลือก (กดกลับไปแก้ไขเพื่อเลือกได้ครับ)</div>` : ''}
+      </div>
+
+      <div class="cf-block">
+        <div class="cf-h">👤 ผู้สั่ง</div>
+        ${row('ชื่อ', esc(f.nameVal))}
+        ${row('เบอร์', esc(f.phoneVal))}
+        ${f.fbVal ? row('Facebook', esc(f.fbVal)) : ''}
+        ${f.noteVal ? row('หมายเหตุ', esc(f.noteVal)) : ''}
+      </div>
+
+      <div class="cf-block cf-money">
+        <div class="cf-h">💰 สรุปยอด · ${isNew ? '🆕 ลูกค้าใหม่' : '⭐ ลูกค้าเก่า'}</div>
+        ${row(extra ? 'ค่าเค้ก + ของแถม/เสริม' : 'ค่าเค้ก', fmt(total) + ' บาท')}
+        ${f.isDeliv ? row('ค่าจัดส่ง (จ่ายวันส่ง)', tbd ? '<span class="cf-tbd">รอร้านแจ้งตามระยะจริง</span>' : fee ? fmt(fee) + ' บาท' : 'ส่งฟรี') : ''}
+        ${isNew ? `
+          <div class="cf-dep"><span>โอนมัดจำ 50% หลังกดสั่ง</span><b>${fmt(dep)} บาท</b></div>
+          <div class="cf-sub">${remainLabel(total, fee, tbd)}</div>` : `
+          <div class="cf-dep cf-dep-reg"><span>จ่ายวันรับเค้ก (ไม่ต้องโอนมัดจำ)</span><b>${fmt(total + fee)} บาท${tbd ? ' + ค่าส่ง' : ''}</b></div>`}
+      </div>
+
+      <div class="cf-btns">
+        <button type="button" class="btn btn-outline" onclick="closeConfirmSheet()" ${sending ? 'disabled' : ''}>← กลับไปแก้ไข</button>
+        <button type="button" class="btn btn-green" onclick="confirmSubmitOrder()" ${sending ? 'disabled' : ''}>${sending ? '⏳ กำลังส่ง...' : '✅ ยืนยันส่งออเดอร์'}</button>
+      </div>
+    </div>`;
 }
 
 // ข้อมูลจัดส่งที่เก็บในออเดอร์ (total = ค่าเค้กอย่างเดียว · ค่าส่งอยู่ใน delivery.fee เก็บวันส่งของ)

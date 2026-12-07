@@ -315,36 +315,68 @@ function coordsInLink(t) {
   return m ? { lat: m[1], lng: m[2] } : null;
 }
 
+// ระยะประมาณจากพิกัด (เส้นตรง Haversine × 1.25 เผื่อถนนจริง) · คิดในเครื่องลูกค้า ไม่ต้องรอเน็ต
+function estimateRoadKm(lat, lng) {
+  const R = 6371, rad = x => x * Math.PI / 180;
+  const dLat = rad(lat - SHOP_LOCATION.lat), dLng = rad(lng - SHOP_LOCATION.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(SHOP_LOCATION.lat)) * Math.cos(rad(lat)) * Math.sin(dLng / 2) ** 2;
+  return Math.round(2 * R * Math.asin(Math.sqrt(h)) * 1.25 * 10) / 10;
+}
+
+// ถาม Apps Script (ตัดจบที่ 5 วิ) → km หรือ null
+async function fetchRoadKm(qs) {
+  if (typeof NOTIFY_URL === 'undefined' || !NOTIFY_URL) return null;
+  const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const t = ctl ? setTimeout(() => ctl.abort(), 5000) : null;
+  try {
+    // GET ธรรมดา ไม่ใส่ header เพิ่ม (Apps Script ไม่รับ preflight CORS)
+    const r = await fetch(`${NOTIFY_URL}?action=checkDist&${qs}`, ctl ? { signal: ctl.signal } : undefined);
+    const data = await r.json();
+    const km = data && data.ok ? Number(data.km) : NaN;
+    return isFinite(km) && km >= 0 ? km : null;
+  } catch (e) {
+    return null;
+  } finally {
+    if (t) clearTimeout(t);
+  }
+}
+
+// ตั้งผลระยะ + เลือกโซนให้ · force=false = ไม่ทับโซนที่ลูกค้าเปลี่ยนเองหลังเราเลือกให้
+function applyDistance(link, km, approx, force) {
+  const prevAuto = distState && distState.link === link ? distState.zoneId : null;
+  const z = zoneForKm(km);
+  distState = { status: 'ok', link, km, approx, zoneId: z ? z.id : null };
+  const mayMove = force || !prevAuto || formState.deliveryZone === prevAuto;
+  if (z && mayMove && formState.deliveryZone !== z.id) {
+    formState.deliveryZone = z.id;
+    renderKeepFocus();
+  } else paintDist();
+}
+
 async function checkDistance() {
   clearTimeout(distTimer);
   const link = String(formState.deliveryMap || '').trim();
   const seq = ++distSeq;
-  if (!/^https?:\/\//i.test(link) || typeof NOTIFY_URL === 'undefined' || !NOTIFY_URL) {
-    distState = null; paintDist(); return;
-  }
+  if (!/^https?:\/\//i.test(link)) { distState = null; paintDist(); return; }
   if (distState && distState.link === link && distState.status !== 'fail') return; // ลิงก์เดิม เช็กแล้ว
+
+  const ll = coordsInLink(link);
+  if (ll) {
+    // 1) มีพิกัด → โชว์ระยะประมาณทันที (ไม่มีกล่องรอ)
+    applyDistance(link, estimateRoadKm(Number(ll.lat), Number(ll.lng)), true, true);
+    // 2) ขอระยะขับรถจริงเงียบ ๆ เบื้องหลัง · พัง/ช้า = ใช้ค่าประมาณต่อ
+    const km = await fetchRoadKm(`lat=${encodeURIComponent(ll.lat)}&lng=${encodeURIComponent(ll.lng)}`);
+    if (km != null && seq === distSeq) applyDistance(link, km, false, false);
+    return;
+  }
+
+  // ลิงก์สั้น (ไม่มีพิกัดในลิงก์) → ต้องถาม Apps Script · รอไม่เกิน 5 วิ
   distState = { status: 'loading', link };
   paintDist();
-  const ll = coordsInLink(link);
-  const qs = ll ? `lat=${encodeURIComponent(ll.lat)}&lng=${encodeURIComponent(ll.lng)}` : `url=${encodeURIComponent(link)}`;
-  let res = null;
-  try {
-    const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const t = ctl ? setTimeout(() => ctl.abort(), 20000) : null;
-    // GET ธรรมดา ไม่ใส่ header เพิ่ม (Apps Script ไม่รับ preflight CORS)
-    const r = await fetch(`${NOTIFY_URL}?action=checkDist&${qs}`, ctl ? { signal: ctl.signal } : undefined);
-    if (t) clearTimeout(t);
-    res = await r.json();
-  } catch (e) { res = null; }
+  const km = await fetchRoadKm(`url=${encodeURIComponent(link)}`);
   if (seq !== distSeq) return; // ลูกค้าเปลี่ยนลิงก์ระหว่างรอ → ทิ้งผลเก่า
-  const km = res && res.ok ? Number(res.km) : NaN;
-  if (!isFinite(km)) { distState = { status: 'fail', link }; paintDist(); return; }
-  const z = zoneForKm(km);
-  distState = { status: 'ok', link, km, zoneId: z ? z.id : null };
-  if (z && formState.deliveryZone !== z.id) {
-    formState.deliveryZone = z.id;
-    renderKeepFocus();
-  } else paintDist();
+  if (km == null) { distState = { status: 'fail', link }; paintDist(); return; }
+  applyDistance(link, km, false, true);
 }
 
 // วาดทั้งหน้าใหม่แต่คืนเคอร์เซอร์ให้ช่องที่ลูกค้ากำลังพิมพ์
@@ -369,15 +401,16 @@ function distBoxHtml() {
   const d = distState;
   if (!d || formState.deliveryMethod !== 'delivery') return '';
   if (d.status === 'loading') return `<div class="dist-box dist-wait">⏳ กำลังเช็กระยะทางจากร้าน...</div>`;
-  if (d.status === 'fail') return `<div class="dist-box dist-muted">เช็กระยะจากลิงก์นี้อัตโนมัติไม่ได้ ไม่เป็นไรครับ เลือกโซนเองได้เลย ร้านจะเปิดดูหมุดให้อีกที</div>`;
+  if (d.status === 'fail') return `<div class="dist-box dist-muted">เช็กระยะอัตโนมัติไม่ได้ เลือกโซนเองได้เลยครับ ร้านจะเปิดดูหมุดให้อีกที</div>`;
   const km = d.km.toLocaleString('th-TH', { maximumFractionDigits: 1 });
+  const how = d.approx ? 'ประมาณการตามแผนที่' : 'ระยะขับรถ';
   const z = DELIVERY_CONFIG.zones.find(x => x.id === d.zoneId);
   if (!z) return '';
   if (z.isTbd && formState.deliveryZone === z.id) {
-    return `<div class="dist-box dist-far">📍 ระยะทางขับรถประมาณ <b>${km} กม.</b> (เกิน ${maxDeliveryKm()} กม.) — ระบบปรับเป็นโซน 'รอร้านแจ้งค่าส่ง' แล้ว ร้านจะทักแจ้งค่าส่งตามระยะจริงให้ครับ</div>`;
+    return `<div class="dist-box dist-far">📍 ระยะทางขับรถประมาณ <b>${km} กม.</b> (${d.approx ? 'ประมาณการ · ' : ''}เกิน ${maxDeliveryKm()} กม.) — ระบบปรับเป็นโซน 'รอร้านแจ้งค่าส่ง' แล้ว ร้านจะทักแจ้งค่าส่งตามระยะจริงให้ครับ</div>`;
   }
   if (formState.deliveryZone !== d.zoneId) {
     return `<div class="dist-box dist-far">📏 หมุดห่างร้านประมาณ <b>${km} กม.</b> ซึ่งตรงกับ <b>${esc(z.name)}</b> แต่ตอนนี้เลือกโซนอื่นอยู่ — ตรวจหมุดอีกครั้ง หรือ <button type="button" class="dist-fix" onclick="setDeliveryZone('${z.id}')">ใช้${esc(z.name)}</button></div>`;
   }
-  return `<div class="dist-box dist-ok">📏 ห่างร้านประมาณ <b>${km} กม.</b> (ระยะขับรถ) → เลือก <b>${esc(z.name)}</b> ให้แล้ว</div>`;
+  return `<div class="dist-box dist-ok">📏 ห่างร้านประมาณ <b>${km} กม.</b> (${how}) → เลือก <b>${esc(z.name)}</b> ให้แล้ว</div>`;
 }

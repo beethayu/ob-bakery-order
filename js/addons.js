@@ -105,6 +105,7 @@ function addonThumbHtml(a) {
   return `<button type="button" class="ox-th" aria-label="ดูรูปใหญ่ ${esc(a.name)}" onclick="openAddonLightbox('${a.id}', 0, this)">
       <img src="${a.imgs[0]}" alt="" width="44" height="44" decoding="async" onerror="addonImgFail(this)">
       <span class="ox-fallback" aria-hidden="true">${a.emoji}</span>
+      <span class="ox-zoom" aria-hidden="true">🔍</span>
     </button>`;
 }
 function addonQtyHtml(a) {
@@ -153,6 +154,7 @@ function addonPickerHtml() {
     return `
     <div class="card ox-card" id="extrasSection">
       <h2 class="ox-h2">🎁 2. ของแถมฟรี และของเสริม</h2>
+      <div class="ox-hint">🔍 <b>แตะที่รูป</b> เพื่อดูภาพใหญ่ชัด ๆ</div>
       <div class="ox-sec">🎁 ของแถมฟรี <span class="ox-sub">(ฟรีตามจำนวนเค้กปอนด์ · ไม่นับกล้วยหอม)</span></div>
       ${quotaBarHtml('ป้ายปัก (เลือกได้ทุกแบบ)', 'ชิ้น', qt.topper)}
       <div class="ox-grid2">${toppers.map(addonTileHtml).join('')}</div>
@@ -165,7 +167,7 @@ function addonPickerHtml() {
         <label for="fCandleDigits">🔢 ตัวเลขบนเทียน * <span class="ox-sub">(เลข 1 ตัว = เทียน 1 ตัว)</span></label>
         <input id="fCandleDigits" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="เช่น 35 หรือ 2027" value="${esc(formState.candleDigits || '')}" oninput="inputCandleDigits(this)" onchange="commitCandleDigits(this)">
       </div>` : ''}
-      <div class="ox-tip">แตะรูปเพื่อดูภาพใหญ่ · ไม่เอาของแถม ข้ามส่วนนี้ได้เลย</div>
+      <div class="ox-tip">ไม่เอาของแถม ข้ามส่วนนี้ได้เลยครับ</div>
     </div>`;
   } catch (e) {
     console.error(e);

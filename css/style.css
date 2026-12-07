@@ -651,3 +651,6 @@
   .co-mapbtns .btn { width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: center; padding: 8px 6px; font-size: 14.5px; white-space: nowrap; box-sizing: border-box; }
   .co-submit { width: 100%; padding: 16px; font-size: 20px; }
   @media (max-width: 520px) { .co-submit { padding: 14px 10px; font-size: 17px; } }
+  .ox-hint { background: #EFF6FF; border: 1px solid #BFDBFE; color: #1E3A8A; border-radius: 10px; padding: 7px 10px; font-size: 14px; margin: 4px 0 10px; }
+  .ox-zoom { position: absolute; right: 1px; bottom: 1px; width: 18px; height: 18px; border-radius: 6px; background: rgba(255,255,255,0.92); font-size: 11px; line-height: 18px; text-align: center; box-shadow: 0 0 0 1px rgba(0,0,0,0.12); pointer-events: none; }
+  .ox-th.noimg .ox-zoom { display: none; }

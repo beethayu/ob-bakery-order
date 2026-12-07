@@ -75,9 +75,15 @@ function topperSummary() {
 function hasTopperAddon(o) { return (o.addons || []).some(a => a.kind === 'free' && String(a.id).startsWith('topper_')); }
 
 function changeAddon(id, d) {
-  formState.addons[id] = Math.max(0, Math.min(20, addonQty(id) + d));
+  const before = addonQty(id);
+  formState.addons[id] = Math.max(0, Math.min(20, before + d));
   if (id === 'candle_number' && !formState.addons[id]) formState.candleDigits = '';
   render();
+  // เพิ่งเลือกเทียนตัวเลขครั้งแรก → เด้งไปที่ช่องกรอกเลขเลย
+  if (id === 'candle_number' && !before && formState.addons[id]) {
+    const f = document.getElementById('fCandleDigits');
+    if (f) f.focus();
+  }
 }
 // พิมพ์ตัวเลขเทียน: เก็บเฉพาะตัวเลข · ตอนพิมพ์เสร็จ (change) ปรับจำนวนเทียนให้เท่าจำนวนหลัก
 function inputCandleDigits(el) {
@@ -85,10 +91,15 @@ function inputCandleDigits(el) {
   if (el.value !== v) el.value = v;
   formState.candleDigits = v;
 }
+let committingDigits = false; // กันวาดหน้าซ้อน (วาดใหม่ทำให้ช่องหลุดโฟกัส → สั่ง change ซ้ำ)
 function commitCandleDigits(el) {
-  inputCandleDigits(el);
-  if (formState.candleDigits) formState.addons.candle_number = formState.candleDigits.length;
-  render();
+  if (committingDigits) return;
+  committingDigits = true;
+  try {
+    inputCandleDigits(el);
+    if (formState.candleDigits) formState.addons.candle_number = formState.candleDigits.length;
+    render();
+  } finally { committingDigits = false; }
 }
 // ตรวจก่อนสั่ง: คืนข้อความผิดพลาด หรือ '' ถ้าผ่าน
 function addonValidateMsg() {
@@ -127,7 +138,7 @@ function addonTileHtml(a) {
 function addonPaidTileHtml(a) {
   return `<div class="ox-tile${addonQty(a.id) ? ' on' : ''}">
       <div class="ox-top">${addonThumbHtml(a)}<div class="ox-info"><button type="button" class="ox-name ox-namebtn" onclick="openAddonLightbox('${a.id}', 0, this.closest('.ox-top').querySelector('.ox-th'))">${esc(a.short)}</button>
-        <div class="ox-price">${fmt(a.price)} บ./${a.unit}${a.imgs.length > 1 ? ` · <button type="button" class="ox-link" onclick="openAddonLightbox('${a.id}', 1)">ดูขนาด</button>` : ''}</div></div></div>
+        <div class="ox-price">${fmt(a.price)} บ./${a.unit}${a.needDigits ? ' · <span class="ox-needtag">ต้องบอกเลข</span>' : ''}${a.imgs.length > 1 ? ` · <button type="button" class="ox-link" onclick="openAddonLightbox('${a.id}', 1)">ดูขนาด</button>` : ''}</div></div></div>
       ${addonQtyHtml(a)}
     </div>`;
 }
@@ -142,6 +153,16 @@ function quotaBarHtml(label, unit, info) {
   if (!quota) return `<div class="ox-bar warn">ยังไม่มีเค้กปอนด์ในตะกร้า · ${label}คิด${unit}ละ ${ADDON_EXTRA_PRICE} บ.</div>`;
   const extra = Math.max(0, used - quota);
   return `<div class="ox-bar${extra ? ' warn' : ''}">${label}: ฟรี ${quota} ${unit} · เลือกแล้ว ${used}${extra ? ` · เกิน ${extra} = <b>+${fmt(extra * ADDON_EXTRA_PRICE)} บ.</b>` : ` <span class="ox-sub">(เกินคิด ${ADDON_EXTRA_PRICE} บ./${unit})</span>`}</div>`;
+}
+
+// ช่องกรอกเลขเทียน: วางใต้การ์ดเทียนตัวเลขทันที (เต็มแถวใน grid) · ว่าง = กรอบแดงเตือน
+function digitsBoxHtml() {
+  const dg = formState.candleDigits || '';
+  return `<div class="ox-digits${dg ? '' : ' need'}">
+        <label for="fCandleDigits">🔢 อยากได้เลขอะไรบนเทียน? * <span class="ox-sub">(เลข 1 ตัว = เทียน 1 ตัว)</span></label>
+        <input id="fCandleDigits" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="เช่น 35 หรือ 2027" value="${esc(dg)}" oninput="inputCandleDigits(this)" onchange="commitCandleDigits(this)">
+        ${dg ? '' : '<div class="ox-need-msg">⚠️ ยังไม่ได้ใส่เลข — ร้านต้องรู้เลขก่อนถึงจะสั่งได้ครับ</div>'}
+      </div>`;
 }
 
 function addonPickerHtml() {
@@ -161,12 +182,7 @@ function addonPickerHtml() {
       ${quotaBarHtml('เทียนวันเกิด', 'กล่อง', qt.candle)}
       <div class="ox-grid2">${candle.map(addonTileHtml).join('')}</div>
       <div class="ox-sec ox-sec2">🛍️ ของเสริม <span class="ox-sub">(จ่ายเพิ่ม)</span></div>
-      <div class="ox-grid2">${ADDON_ITEMS.map(addonPaidTileHtml).join('')}</div>
-      ${numQty ? `
-      <div class="ox-digits">
-        <label for="fCandleDigits">🔢 ตัวเลขบนเทียน * <span class="ox-sub">(เลข 1 ตัว = เทียน 1 ตัว)</span></label>
-        <input id="fCandleDigits" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="เช่น 35 หรือ 2027" value="${esc(formState.candleDigits || '')}" oninput="inputCandleDigits(this)" onchange="commitCandleDigits(this)">
-      </div>` : ''}
+      <div class="ox-grid2">${ADDON_ITEMS.map(a => addonPaidTileHtml(a) + (a.needDigits && addonQty(a.id) ? digitsBoxHtml() : '')).join('')}</div>
       <div class="ox-tip">ไม่เอาของแถม ข้ามส่วนนี้ได้เลยครับ</div>
     </div>`;
   } catch (e) {

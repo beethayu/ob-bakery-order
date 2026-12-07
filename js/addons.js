@@ -131,6 +131,7 @@ function addonQtyHtml(a) {
 function addonTileHtml(a) {
   return `<div class="ox-tile${addonQty(a.id) ? ' on' : ''}">
       <div class="ox-top">${addonThumbHtml(a)}<button type="button" class="ox-name ox-namebtn" onclick="openAddonLightbox('${a.id}', 0, this.closest('.ox-top').querySelector('.ox-th'))">${esc(a.short)}</button></div>
+      ${a.detail ? `<div class="ox-detail">${esc(a.detail)}</div>` : ''}
       ${addonQtyHtml(a)}
     </div>`;
 }
@@ -139,6 +140,7 @@ function addonPaidTileHtml(a) {
   return `<div class="ox-tile${addonQty(a.id) ? ' on' : ''}">
       <div class="ox-top">${addonThumbHtml(a)}<div class="ox-info"><button type="button" class="ox-name ox-namebtn" onclick="openAddonLightbox('${a.id}', 0, this.closest('.ox-top').querySelector('.ox-th'))">${esc(a.short)}</button>
         <div class="ox-price">${fmt(a.price)} บ./${a.unit}${a.needDigits ? ' · <span class="ox-needtag">ต้องบอกเลข</span>' : ''}${a.imgs.length > 1 ? ` · <button type="button" class="ox-link" onclick="openAddonLightbox('${a.id}', 1)">ดูขนาด</button>` : ''}</div></div></div>
+      ${a.detail ? `<div class="ox-detail">${esc(a.detail)}</div>` : ''}
       ${addonQtyHtml(a)}
     </div>`;
 }
@@ -197,7 +199,7 @@ function openAddonLightbox(id, i, btn) {
   if (btn && btn.classList.contains('noimg')) return showToast('ยังไม่มีรูปตัวอย่างของรายการนี้ครับ');
   const a = FREE_ADDONS.concat(ADDON_ITEMS).find(x => x.id === id);
   if (!a) return;
-  lbState = { imgs: a.imgs, i: i || 0, name: a.name };
+  lbState = { imgs: a.imgs, i: i || 0, name: a.name, detail: a.detail || '' };
   paintLightbox();
 }
 function paintLightbox() {
@@ -219,6 +221,7 @@ function paintLightbox() {
       <button type="button" class="lb-close" aria-label="ปิด" onclick="closeLightbox()">✕</button>
       <img src="${lbState.imgs[lbState.i]}" alt="${esc(lbState.name)}" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'lb-miss',textContent:'ยังไม่มีรูปนี้'}))">
       <div class="lb-cap">${esc(lbState.name)}${n > 1 ? ` · รูป ${lbState.i + 1}/${n}` : ''}</div>
+      ${lbState.detail ? `<div class="lb-detail">${esc(lbState.detail)}</div>` : ''}
       ${n > 1 ? `<div class="lb-nav">
         <button type="button" class="btn btn-outline btn-sm" onclick="stepLightbox(-1)">‹ ก่อนหน้า</button>
         <button type="button" class="btn btn-outline btn-sm" onclick="stepLightbox(1)">ถัดไป ›</button>

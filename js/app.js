@@ -37,7 +37,15 @@ function render() {
   else if (currentTab === 'checkout') { el.innerHTML = viewCheckout(); if (typeof paintQuota === 'function') paintQuota(formState.pickupDate); }
   else if (currentTab === 'done') el.innerHTML = viewDone();
   else if (currentTab === 'status') el.innerHTML = viewStatus();
+  updateNavTabs();
   updateFloatingBar();
+}
+
+function updateNavTabs() {
+  const shopOn = currentTab === 'shop' || currentTab === 'checkout';
+  const s = document.getElementById('navShop'), t = document.getElementById('navStatus');
+  if (s) { s.classList.toggle('active', shopOn); s.setAttribute('aria-current', shopOn ? 'page' : 'false'); }
+  if (t) { t.classList.toggle('active', currentTab === 'status'); t.setAttribute('aria-current', currentTab === 'status' ? 'page' : 'false'); }
 }
 
 // ถ้าลูกค้าเพิ่งสั่งเสร็จแล้วออกไปแชท Facebook แล้วกดย้อนกลับ ให้กลับมาที่หน้าสรุปออเดอร์เดิม

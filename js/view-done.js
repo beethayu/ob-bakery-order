@@ -40,14 +40,14 @@ function renderBankBox(total, fee) {
   const remain = Math.max(0, (Number(total) || 0) - deposit);
   return `
     <div class="bank-box">
-      <div class="bank-head">💳 ยอดมัดจำที่ต้องโอน (${p.depositPercent}%): <span class="bank-amt">${fmt(deposit)} บาท</span></div>
+      <div class="bank-head"><span>💳 มัดจำที่ต้องโอน (${p.depositPercent}%)</span><span class="bank-amt">${fmt(deposit)} บาท</span></div>
       <div class="bank-remain">(${remainLabel(total, fee)})</div>
       ${(() => { const q = promptPayQrUrl(deposit); return q ? `<div class="pp-box">
-        <div class="pp-title">📱 สแกนจ่ายมัดจำ <b>${fmt(deposit)} บาท</b> (ยอดขึ้นอัตโนมัติ)</div>
+        <div class="pp-title">📱 สแกนจ่ายด้วยแอปธนาคาร (ยอดขึ้นอัตโนมัติ)</div>
         <img class="pp-qr" src="${q}" alt="QR พร้อมเพย์ มัดจำ ${fmt(deposit)} บาท">
         <div class="pp-name">พร้อมเพย์ · ${esc(p.accountName)}</div>
         <a class="btn btn-outline btn-sm pp-save" href="${q}" download="OB-มัดจำ-${deposit}.gif">💾 บันทึกรูป QR</a>
-        <div class="pp-hint">หรือกดค้างที่รูป → บันทึกรูปภาพ แล้วเปิดแอปธนาคาร → สแกน → เลือกรูปจากอัลบั้ม</div>
+        <div class="pp-hint">หรือกดค้างที่รูป → บันทึกรูปภาพ → สแกนจากอัลบั้มในแอปธนาคาร</div>
       </div>` : ''; })()}
       <div class="bank-acc">
         <div>🏦 <b>${esc(p.bankName)}</b></div>
@@ -111,79 +111,69 @@ function viewDone() {
   const o = lastOrder;
   if (!o) return viewShop();
   const isNew = o.customerType === 'new';
+  const dv = o.delivery && o.delivery.method === 'delivery' ? o.delivery : null;
 
   return `
-    <div class="card" style="text-align:center">
-      <div style="font-size:52px">🎉</div>
-      <h2 style="margin:6px 0;color:var(--primary-dark)">ได้รับรายการสั่งเค้กเรียบร้อยแล้วครับ!</h2>
-      <p style="margin:0;color:var(--muted)">กรุณาบันทึกรหัสออเดอร์นี้ไว้สำหรับตรวจสอบสถานะคิวแบบเรียลไทม์</p>
+    <div class="card done-card" style="text-align:center">
+      <h2 class="done-title">🎉 ได้รับออเดอร์เรียบร้อยแล้วครับ!</h2>
 
       <div class="order-code-box">
-        <div style="font-size:15px;color:var(--muted)">รหัสออเดอร์ของคุณ</div>
+        <div class="oc-label">รหัสออเดอร์ของคุณ</div>
         <div class="order-code">${esc(o.code)}</div>
-        <div style="margin-top:8px">
-          <span class="pill" style="${getStatusBadgeStyle(o.status)}">สถานะล่าสุด: ${esc(o.status)}</span>
-        </div>
+        <span class="pill" style="${getStatusBadgeStyle(o.status)}">${esc(o.status)}</span>
+        <div class="oc-hint">📸 แคปหน้าจอนี้เก็บไว้ · ใช้รหัสนี้เช็กสถานะได้ทุกเครื่อง</div>
       </div>
-
-      <div class="notice-box" style="text-align:left;margin-top:12px;background:#FFF7E6;border:1px solid #FDE68A">📸 <b>แนะนำแคปหน้าจอนี้เก็บไว้</b> เผื่อเปลี่ยนเครื่องแล้วมาเช็กสถานะ (ใช้รหัสออเดอร์ด้านบนค้นหาได้เลย)</div>
-      ${IS_LINE ? `<div class="notice-box notice-blue" style="text-align:left;margin-top:12px">📱 ถ้าปุ่มเปิดแชท Facebook ไม่เด้งเข้าแอป Messenger ให้กดก๊อปปี้รหัสแล้วเปิด Messenger เองได้เลยครับ</div>` : ''}
+      ${IS_LINE ? `<div class="notice-box notice-blue" style="text-align:left">📱 ถ้าปุ่มแชทไม่เด้งเข้า Messenger ให้ก๊อปปี้รหัสแล้วเปิด Messenger เองครับ</div>` : ''}
       ${isNew ? `
         ${renderBankBox(o.total, o.delivery && o.delivery.fee)}
-        <div class="notice-box notice-blue" style="text-align:left">
-          <b>📌 ขั้นตอนยืนยันคิว (ง่ายๆ 2 ขั้นตอน):</b><br>
-          1. โอนมัดจำ <b>${fmt(calcDeposit(o.total))} บาท</b> ตามเลขบัญชีด้านบน<br>
-          2. กดปุ่มสีฟ้าด้านล่างเพื่อ <b>ก๊อปปี้รหัส + เปิดแชทเพจ</b> แล้วกด <b>วาง (Paste)</b> ส่งพร้อมรูปสลิปในแชท เมื่อร้านตรวจสอบแล้วจะกดยืนยันคิวให้ทันทีครับ
+        <div class="done-steps">
+          <b>ยืนยันคิว 2 ขั้นตอน:</b> ① โอนมัดจำ <b>${fmt(calcDeposit(o.total))} บาท</b> ② กดปุ่มฟ้า → วาง (Paste) ส่งพร้อมสลิปในแชท ร้านตรวจแล้วจะยืนยันคิวให้ครับ
         </div>
-        <div style="display:flex;flex-direction:column;gap:10px;margin-top:16px">
-          <button type="button" class="btn btn-fb" style="width:100%;padding:16px;font-size:19px" onclick="openFbChatWithCopy()">
-            💬 ก๊อปปี้รหัส + เปิดแชท Facebook เพจร้าน
+        <div class="done-btns">
+          <button type="button" class="btn btn-fb" style="width:100%;padding:14px;font-size:18px" onclick="openFbChatWithCopy()">
+            💬 ก๊อปปี้รหัส + เปิดแชทส่งสลิป
           </button>
-          <button type="button" class="btn btn-outline" style="width:100%" onclick="copyOrderSummary()">
-            📋 ก๊อปปี้เฉพาะข้อความสรุปออเดอร์
+          <button type="button" class="btn btn-outline btn-sm" style="width:100%" onclick="copyOrderSummary()">
+            📋 ก๊อปปี้ข้อความสรุปออเดอร์
           </button>
-          <a class="btn btn-outline btn-sm" href="${SHOP_INFO.fbPageUrl}" target="_blank" rel="noopener">
-            หรือเปิดหน้าเพจ Facebook ร้าน ${SHOP_INFO.name}
-          </a>
         </div>
       ` : `
         <div class="notice-box notice-green" style="text-align:left">
-          <b>⭐ ขอบคุณลูกค้าประจำของทางร้านครับ!</b><br>
-          • ไม่ต้องทักแชท และไม่ต้องโอนมัดจำครับ<br>
-          • ทางร้านได้รับคิวในระบบแล้ว เมื่อร้านกดยืนยันคิว สถานะด้านบนจะอัปเดตทันที และชำระเงินวันรับเค้ก (<b>${formatThaiDate(o.pickupDate)} เวลา ${o.pickupTime} น.</b>) ได้เลยครับ
+          <b>⭐ ขอบคุณลูกค้าประจำครับ!</b> ไม่ต้องทักแชทหรือโอนมัดจำ ร้านได้รับคิวแล้ว เมื่อยืนยันคิวสถานะด้านบนจะอัปเดตทันที ชำระวันรับเค้ก (<b>${formatThaiDate(o.pickupDate)} ${o.pickupTime} น.</b>)
         </div>
-        <button type="button" class="btn btn-outline" style="width:100%;margin-top:10px" onclick="copyOrderSummary()">
+        <button type="button" class="btn btn-outline btn-sm" style="width:100%" onclick="copyOrderSummary()">
           📋 ก๊อปปี้สรุปรายการเก็บไว้ดู
         </button>
       `}
 
-      <div style="text-align:left;background:var(--surface-warm);padding:16px;border-radius:14px;margin-top:18px;font-size:15.5px">
-        <b>สรุปรายการสั่งซื้อ:</b><br>
-        • ผู้สั่ง: ${esc(o.name)} (โทร. ${esc(o.phone)}${o.fbName ? ` | FB: ${esc(o.fbName)}` : ''})<br>
-        ${o.delivery && o.delivery.method === 'delivery'
-          ? `• จัดส่ง: <b>${formatThaiDate(o.pickupDate)} ${esc(o.delivery.slotLabel)}</b> · ${esc(o.delivery.zoneName)}<br>• ที่อยู่: ${esc(o.delivery.address)}<br>`
-          : `• วันรับเค้ก: <b>${formatThaiDate(o.pickupDate)} เวลา ${o.pickupTime} น.</b><br>`}
-        • ป้ายหน้าเค้ก: ${esc(o.topper)}<br>
-        ${o.note ? `• หมายเหตุ: ${esc(o.note)}<br>` : ''}
-        <hr style="border:none;border-top:1px solid var(--border);margin:10px 0">
-        ${o.items.map(it => `• ${esc(it.name)} ${esc(sizeText(it.sizeLabel))} × ${it.qty} = <b>${fmt(it.price * it.qty)} บ.</b>`).join('<br>')}
-        ${(o.addons || []).map(a => `<br>• ${esc(a.name)} × ${a.qty} = <b>${fmt(a.price * a.qty)} บ.</b>`).join('')}
-        <div style="margin-top:10px;font-size:18px;font-weight:800;color:var(--primary-dark)">ยอดรวมทั้งหมด: ${fmt(o.total)} บาท</div>
-        ${o.delivery && o.delivery.method === 'delivery' ? `<div style="margin-top:4px">ค่าจัดส่ง: <b>${o.delivery.fee ? fmt(o.delivery.fee) + ' บาท' : 'ส่งฟรี'}</b> (ชำระวันส่งของ)</div>` : ''}
-      </div>
+      <details class="done-fold">
+        <summary>📋 ดูรายการสั่งซื้อ <span class="df-total">${fmt(o.total)} บาท</span></summary>
+        <div class="done-sum">
+          • ผู้สั่ง: ${esc(o.name)} (โทร. ${esc(o.phone)}${o.fbName ? ` | FB: ${esc(o.fbName)}` : ''})<br>
+          ${dv
+            ? `• จัดส่ง: <b>${formatThaiDate(o.pickupDate)} ${esc(dv.slotLabel)}</b> · ${esc(dv.zoneName)}<br>• ที่อยู่: ${esc(dv.address)}<br>`
+            : `• วันรับเค้ก: <b>${formatThaiDate(o.pickupDate)} เวลา ${o.pickupTime} น.</b><br>`}
+          • ป้ายหน้าเค้ก: ${esc(o.topper)}<br>
+          ${o.note ? `• หมายเหตุ: ${esc(o.note)}<br>` : ''}
+          <hr>
+          ${o.items.map(it => `• ${esc(it.name)} ${esc(sizeText(it.sizeLabel))} × ${it.qty} = <b>${fmt(it.price * it.qty)} บ.</b>`).join('<br>')}
+          ${(o.addons || []).map(a => `<br>• ${esc(a.name)} × ${a.qty} = <b>${fmt(a.price * a.qty)} บ.</b>`).join('')}
+          ${dv ? `<br>• ค่าจัดส่ง: <b>${dv.fee ? fmt(dv.fee) + ' บ.' : 'ส่งฟรี'}</b> (ชำระวันส่งของ)` : ''}
+        </div>
+      </details>
 
-      <div class="care-box">
-        <div class="care-title">🧊 วิธีเก็บรักษาและทานให้อร่อย</div>
+      <details class="done-fold care">
+        <summary>🧊 วิธีเก็บรักษาและทานให้อร่อย</summary>
         <ol>
           <li>แช่ตู้เย็นช่องธรรมดา เก็บได้ 3–5 วัน (ปิดฝา/ใส่กล่องให้สนิท กันเนื้อเค้กแห้ง)</li>
           <li>นำออกจากตู้เย็นวางคลายเย็น 10–15 นาทีก่อนทาน เนื้อเค้กและครีมจะนุ่มที่สุด</li>
           <li>ระหว่างเดินทาง วางเค้กบนพื้นราบในรถและเปิดแอร์ อย่าวางตากแดด</li>
         </ol>
-      </div>
+      </details>
 
-      <div style="margin-top:18px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
-        <button class="btn btn-primary" style="width:auto" onclick="showTab('shop')">🍰 กลับหน้าเมนูเค้ก</button>
-        <button class="btn btn-outline" onclick="showTab('status')">🔍 เช็กสถานะออเดอร์</button>
+      <div class="done-nav">
+        <button class="btn btn-primary btn-sm" onclick="showTab('shop')">🍰 กลับหน้าเมนู</button>
+        <button class="btn btn-outline btn-sm" onclick="showTab('status')">🔍 เช็กสถานะ</button>
       </div>
     </div>
   `;

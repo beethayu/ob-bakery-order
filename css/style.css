@@ -415,13 +415,13 @@
   }
 
   /* กล่องยอดมัดจำ + เลขบัญชี */
-  .bank-box { text-align: left; background: #FFF7ED; border: 2px solid #FDBA74; border-radius: 14px; padding: 16px; margin: 14px 0; }
-  .bank-head { font-size: 18px; font-weight: 800; color: #9A3412; margin-bottom: 6px; }
-  .bank-amt { display: block; font-size: 26px; color: #DC2626; margin-top: 2px; }
-  .bank-remain { font-size: 15px; color: #7C2D12; margin-bottom: 10px; }
-  .bank-acc { background: #fff; border: 1px solid #FED7AA; border-radius: 10px; padding: 12px 14px; font-size: 16px; }
+  .bank-box { text-align: left; background: #FFF7ED; border: 2px solid #FDBA74; border-radius: 14px; padding: 12px 14px; margin: 10px 0; }
+  .bank-head { font-size: 16.5px; font-weight: 800; color: #9A3412; margin-bottom: 2px; display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 2px 10px; }
+  .bank-amt { font-size: 24px; color: #DC2626; }
+  .bank-remain { font-size: 14px; color: #7C2D12; margin-bottom: 6px; }
+  .bank-acc { background: #fff; border: 1px solid #FED7AA; border-radius: 10px; padding: 8px 12px; font-size: 15px; }
   .bank-row { margin: 4px 0; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-  .bank-no { font-size: 20px; color: var(--primary-dark); letter-spacing: 0.5px; }
+  .bank-no { font-size: 18px; color: var(--primary-dark); letter-spacing: 0.5px; }
   .bank-row .btn { min-height: 44px; }
 
   .field-hint { font-size: 14px; color: var(--muted); margin-top: 4px; }
@@ -445,12 +445,12 @@
   .seg-tabs .sub-tab.active { background: var(--primary-dark); color: #fff; border-color: var(--primary-dark); }
 
   /* QR พร้อมเพย์ในกล่องมัดจำ */
-  .pp-box { text-align: center; background: #fff; border: 1px solid #FED7AA; border-radius: 12px; padding: 12px; margin: 10px 0; }
-  .pp-title { font-size: 16px; color: #7C2D12; margin-bottom: 8px; }
-  .pp-qr { width: 220px; max-width: 80%; height: auto; image-rendering: pixelated; display: block; margin: 0 auto; }
-  .pp-name { font-size: 14.5px; color: var(--muted); margin: 6px 0 8px; }
+  .pp-box { text-align: center; background: #fff; border: 1px solid #FED7AA; border-radius: 12px; padding: 8px 10px; margin: 8px 0; }
+  .pp-title { font-size: 14.5px; color: #7C2D12; margin-bottom: 6px; }
+  .pp-qr { width: 190px; max-width: 70%; height: auto; image-rendering: pixelated; display: block; margin: 0 auto; }
+  .pp-name { font-size: 14px; color: var(--muted); margin: 4px 0 6px; }
   .pp-save { width: auto; min-height: 44px; display: inline-flex; align-items: center; }
-  .pp-hint { font-size: 13.5px; color: var(--muted); margin-top: 8px; }
+  .pp-hint { font-size: 13px; color: var(--muted); margin-top: 6px; }
   /* คู่มือดูแลเค้ก */
   .care-box { text-align: left; background: #F0F9FF; border: 1px solid #BAE6FD; border-radius: 14px; padding: 14px 16px; margin-top: 14px; font-size: 15.5px; color: #0C4A6E; }
   .care-title { font-weight: 800; font-size: 17px; margin-bottom: 6px; }
@@ -458,3 +458,31 @@
   /* ของเสริม */
   .addon-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px dashed var(--border); }
   .addon-row:last-child { border-bottom: 0; }
+
+  /* ===== หน้าสั่งสำเร็จแบบกระชับ (จบเร็ว เลื่อนน้อย) ===== */
+  .done-title { margin: 0 0 8px; font-size: 21px; color: var(--primary-dark); }
+  .done-card .order-code-box { padding: 10px 12px; margin: 8px 0; }
+  .done-card .oc-label { font-size: 14px; color: var(--muted); }
+  .done-card .order-code { font-size: 28px; line-height: 1.2; }
+  .done-card .oc-hint { margin-top: 6px; font-size: 13.5px; color: #92400E; }
+  .done-steps { text-align: left; font-size: 14.5px; background: #EFF6FF; color: #1E3A8A; border: 1px solid #BFDBFE; border-radius: 12px; padding: 10px 12px; margin: 8px 0; }
+  .done-btns { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+  .done-fold { text-align: left; background: var(--surface-warm); border: 1px solid var(--border); border-radius: 12px; margin-top: 10px; }
+  .done-fold summary { cursor: pointer; padding: 12px 14px; min-height: 44px; box-sizing: border-box; font-weight: 800; font-size: 15.5px; color: var(--primary-dark); display: flex; align-items: center; justify-content: space-between; gap: 8px; list-style: none; }
+  .done-fold summary::-webkit-details-marker { display: none; }
+  .done-fold summary::after { content: '▾'; margin-left: auto; color: var(--muted); }
+  .done-fold[open] summary::after { content: '▴'; }
+  .done-fold .df-total { color: #DC2626; margin-left: auto; }
+  .done-sum { padding: 0 14px 12px; font-size: 15px; }
+  .done-sum hr { border: none; border-top: 1px solid var(--border); margin: 8px 0; }
+  .done-fold.care { background: #F0F9FF; border-color: #BAE6FD; }
+  .done-fold.care summary { color: #0C4A6E; }
+  .done-fold.care ol { margin: 0; padding: 0 14px 12px 34px; font-size: 14.5px; color: #0C4A6E; }
+  .done-fold.care li { margin: 3px 0; }
+  .done-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .done-nav .btn { width: 100%; min-height: 44px; }
+
+  /* ปุ่มเมนูบนหัวเว็บ: แท็บที่เลือกต้องเด่นชัดบนพื้นน้ำตาลเข้ม */
+  .top-actions .nav-tab { background: rgba(255,248,240,0.12); color: #FFF8F0; border: 2px solid rgba(255,248,240,0.38); font-weight: 700; }
+  .top-actions .nav-tab:hover { background: rgba(255,248,240,0.2); }
+  .top-actions .nav-tab.active { background: #FFD27A; color: #3B1F10; border-color: #FFD27A; font-weight: 800; box-shadow: 0 2px 8px rgba(0,0,0,0.35), 0 0 0 2px rgba(255,210,122,0.35); }

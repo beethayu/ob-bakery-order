@@ -20,13 +20,17 @@ function buildPromptPayPayload(idRaw, amount) {
   return p + ppCrc16(p);
 }
 // รูป QR (data URL) · ไม่มีไลบรารี (เน็ตโหลด CDN ไม่ได้) = คืนค่าว่าง แล้วใช้กล่องเลขบัญชีแทน
+// จำรูปตามยอดเงิน (หน้าเช็กสถานะวาดซ้ำบ่อยตอนสถานะอัปเดต → ไม่ต้องสร้าง QR ใหม่ทุกครั้ง)
+const ppCache = {};
 function promptPayQrUrl(amount) {
   const id = SHOP_INFO.payment && SHOP_INFO.payment.promptPayId;
   if (!id || typeof qrcode === 'undefined') return '';
+  const key = id + '|' + (Number(amount) || 0);
+  if (ppCache[key]) return ppCache[key];
   try {
     const qr = qrcode(0, 'M');
     qr.addData(buildPromptPayPayload(id, amount));
     qr.make();
-    return qr.createDataURL(8, 16);
+    return (ppCache[key] = qr.createDataURL(8, 16));
   } catch (e) { return ''; }
 }

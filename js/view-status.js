@@ -50,6 +50,19 @@ function copyAndOpenFbChatFromStatus(code) {
   openFbChatWithCopy();
 }
 
+// กล่องพับ QR มัดจำ: ใส่ QR ตอนเปิดครั้งแรกเท่านั้น (Lazy) · จำว่าเปิดค้างไว้ใบไหน ตอนสถานะอัปเดตหน้าวาดใหม่จะได้ไม่พับเอง
+const bankFoldOpen = new Set();
+function toggleBankFold(el) {
+  const code = el.getAttribute('data-code');
+  if (el.open) {
+    bankFoldOpen.add(code);
+    const slot = el.querySelector('.bank-slot');
+    if (slot && !slot.firstElementChild) {
+      slot.innerHTML = renderBankBox(Number(slot.dataset.total) || 0, Number(slot.dataset.fee) || 0, !!slot.dataset.tbd);
+    }
+  } else bankFoldOpen.delete(code);
+}
+
 function renderStatusCards(list) {
   if (!list || !list.length) {
     return `<div class="card" style="text-align:center;color:var(--muted)">ไม่พบออเดอร์ที่ค้นหา กรุณาตรวจสอบรหัสออเดอร์อีกครั้งครับ</div>`;
@@ -66,8 +79,11 @@ function renderStatusCards(list) {
         <span class="pill" style="${getStatusBadgeStyle(o.status)}">${esc(o.status)}</span>
       </div>
       <div class="st-meta">
-        ผู้สั่ง: <b>${esc(o.name)}</b> (${o.customerType==='regular'?'⭐ ลูกค้าเก่า':'🆕 ลูกค้าใหม่'}) • ${dv ? `🚗 จัดส่ง <b>${formatThaiDate(o.pickupDate)} ${esc(dv.slotLabel || '')}</b>` : `รับ <b>${formatThaiDate(o.pickupDate)} ${o.pickupTime} น.</b>`}
+        ผู้สั่ง: <b>${esc(o.name)}</b> (${o.customerType==='regular'?'⭐ ลูกค้าเก่า':'🆕 ลูกค้าใหม่'})
       </div>
+      <div class="st-how">${dv
+        ? `🚗 จัดส่ง <b>${formatThaiDate(o.pickupDate)} ${esc(dv.slotLabel || '')}</b><div class="st-zone">📍 ${esc(dv.zoneName || '-')}${dv.distanceKm ? ` (ประมาณ ${esc(String(dv.distanceKm))} กม.)` : ''}</div>`
+        : `🏠 รับเองที่ร้าน · <b>${formatThaiDate(o.pickupDate)} เวลา ${esc(o.pickupTime || '')} น.</b>`}</div>
       <div class="st-items">
         ${(o.items || []).map(it => `• ${esc(it.name)} ${esc(sizeText(it.sizeLabel))} × ${it.qty}`).join('<br>')}${addonSummaryHtml(o.addons)}
       </div>
@@ -75,7 +91,7 @@ function renderStatusCards(list) {
       ${dv ? `<div class="st-fee">ค่าจัดส่ง: ${isFeeTbd(dv) ? 'รอร้านแจ้งตามระยะจริง' : Number(dv.fee) ? fmt(dv.fee) + ' บาท (ชำระวันส่งของ)' : 'ส่งฟรี'}</div>` : ''}
       ${needDeposit ? `
         ${waitCount > 1
-          ? `<details class="bank-fold"><summary>💳 แสดง QR / เลขบัญชีโอนมัดจำ</summary>${renderBankBox(o.total, o.delivery && o.delivery.fee, isFeeTbd(dv))}</details>`
+          ? `<details class="bank-fold" data-code="${esc(o.code)}" ontoggle="toggleBankFold(this)"${bankFoldOpen.has(o.code) ? ' open' : ''}><summary>💳 แสดง QR / เลขบัญชีโอนมัดจำ</summary><div class="bank-slot" data-total="${Number(o.total) || 0}" data-fee="${Number(dv && dv.fee) || 0}" data-tbd="${isFeeTbd(dv) ? 1 : ''}">${bankFoldOpen.has(o.code) ? renderBankBox(o.total, o.delivery && o.delivery.fee, isFeeTbd(dv)) : ''}</div></details>`
           : renderBankBox(o.total, o.delivery && o.delivery.fee, isFeeTbd(dv))}
         <div class="st-tip">โอนแล้วกดปุ่มนี้ แล้ววาง (Paste) รหัสในแชทพร้อมสลิป</div>
         <button type="button" class="btn btn-fb st-chat" onclick="copyAndOpenFbChatFromStatus('${esc(o.code)}')">💬 ก๊อปปี้รหัส + เปิดแชทส่งสลิป</button>

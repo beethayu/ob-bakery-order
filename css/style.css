@@ -710,3 +710,8 @@
   .cf-btns { position: sticky; bottom: calc(-16px - env(safe-area-inset-bottom)); display: grid; grid-template-columns: 1fr 1.3fr; gap: 8px; background: #fff; padding: 10px 0 calc(4px + env(safe-area-inset-bottom)); margin-top: 4px; }
   .cf-btns .btn { min-height: 48px; width: 100%; font-size: 16px; padding: 10px 8px; box-sizing: border-box; }
   .cf-btns .btn-green { background: #15803D; }
+
+  /* ตัดดีเลย์แตะ 300ms บน iOS */
+  button, summary, .cust-card, .menu-card, .btn { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  .st-how { margin: -2px 0 6px; font-size: 14.5px; line-height: 1.5; }
+  .st-zone { font-size: 14px; color: var(--muted); }

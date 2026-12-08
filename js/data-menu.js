@@ -16,10 +16,10 @@ const SHOP_INFO = {
 };
 
 const GALLERY_PHOTOS = [
-  { src: 'assets/cake-almond.jpg', caption: 'เค้กอัลมอนด์ปีใหม่' },
-  { src: 'assets/cake-orange.jpg', caption: 'เค้กส้มหน้านิ่ม' },
-  { src: 'assets/cake-choc-ny.jpg', caption: 'ช็อกหน้านิ่ม (ปีใหม่)' },
-  { src: 'assets/cake-choc-hbd.jpg', caption: 'ช็อกหน้านิ่ม (วันเกิด)' }
+  { src: 'images/cakes/almond.jpg', caption: 'เค้กอัลมอนด์ (ขายดี)' },
+  { src: 'images/cakes/choc-fudge.jpg', caption: 'ช็อกโกแลตหน้านิ่ม' },
+  { src: 'images/cakes/orange-fudge.jpg', caption: 'เค้กส้มหน้านิ่ม' },
+  { src: 'images/cakes/choc-cream-cartoon.jpg', caption: 'เค้กครีมลายการ์ตูน' }
 ];
 
 // ปุยฝ้ายรับออเดอร์เฉพาะช่วงเทศกาล (ช่วงเปิดรับ = ประมาณ 2 สัปดาห์ก่อน ถึง 2 วันก่อนวันไหว้ เพราะต้องสั่งล่วงหน้า 2 วัน)

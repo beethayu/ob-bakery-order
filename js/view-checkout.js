@@ -64,7 +64,7 @@ function viewCheckout() {
         </div>
         <div ${isDeliv ? 'hidden' : ''}>
           <label class="field-lbl" for="fTime">เวลารับเค้ก *</label>
-          <input type="time" id="fTime" value="${esc(formState.pickupTime || '10:00')}" required oninput="setPickupTime(this.value, true)" onchange="setPickupTime(this.value, true)">
+          <input type="time" id="fTime" min="06:30" value="${esc(formState.pickupTime || '10:00')}" required oninput="setPickupTime(this.value, true)" onchange="setPickupTime(this.value, true)">
         </div>
       </div>
       ${isDeliv ? '' : `
@@ -253,6 +253,7 @@ function collectOrderForm() {
   else { const q = quotaBlockMsg(dateVal); if (q) bad('fDate', q); }
   // เวลารับ (รับเอง)
   if (!isDeliv && !/^\d{1,2}:\d{2}/.test(timeVal || '')) bad('fTime', 'กรุณาเลือกเวลารับเค้ก');
+  else if (!isDeliv && timeVal.padStart(5, '0') < '06:30') bad('fTime', 'รับเค้กได้ตั้งแต่ 06:30 น. เป็นต้นไป');
   // จัดส่ง
   if (isDeliv) {
     if (!DELIVERY_CONFIG.zones.some(z => z.id === formState.deliveryZone)) bad('fZoneWrap', 'กรุณาเลือกโซนจัดส่ง (หรือปักหมุด/กด "ใช้ตำแหน่งตอนนี้" ให้ระบบเลือกให้)');

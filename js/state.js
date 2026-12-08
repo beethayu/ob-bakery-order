@@ -146,6 +146,14 @@ function saveOrderToLocal(ord) {
   list.unshift(ord);
   localStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(list));
 }
+// ร้านลบออเดอร์ออกจากระบบแล้ว → เอาออกจากเครื่องลูกค้าด้วย
+function removeOrderFromLocal(code) {
+  const list = loadLocalOrders();
+  const next = list.filter(x => x.code !== code);
+  if (next.length === list.length) return false;
+  try { localStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(next)); } catch (e) {}
+  return true;
+}
 
 function getStatusBadgeStyle(status) {
   const st = String(status || '');

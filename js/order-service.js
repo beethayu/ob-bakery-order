@@ -42,6 +42,9 @@ function listenOrderLive(code) {
         lastOrder = updated;
         if (currentTab === 'done') render();
       }
+    } else if (!doc.metadata.fromCache && removeOrderFromLocal(code)) {
+      // ร้านลบออเดอร์นี้ระหว่างเปิดหน้าอยู่
+      if (currentTab === 'status') render();
     }
   }, err => {
     console.warn('Order live listen error:', err);
@@ -91,20 +94,29 @@ async function searchOrdersFromCloud(rawQuery) {
   }
 }
 
+// เปิดแท็บเช็กสถานะ/เปิดเว็บ: อัปเดตออเดอร์ในเครื่องจากคลาวด์ (ดึงทีละใบตามรหัส · ไม่เปิด list)
+// ไม่มีเอกสารแล้ว (ร้านลบจากหลังบ้าน) → ลบออกจากเครื่องด้วย · ลบเฉพาะเมื่อคำตอบมาจากเซิร์ฟเวอร์จริง (ออฟไลน์/error = ไม่แตะ)
 async function refreshLocalOrdersFromCloud() {
   if (!firebaseReady || !db) return;
-  const localList = loadLocalOrders().slice(0, 10);
-  let changed = false;
-  for (const item of localList) {
-    try {
-      const doc = await db.collection('orders').doc(item.code).get();
-      if (doc.exists) {
-        saveOrderToLocal(doc.data());
-        changed = true;
-      }
-    } catch (e) {}
+  const localList = loadLocalOrders().slice(0, 20);
+  const results = await Promise.all(localList.map(item =>
+    db.collection('orders').doc(item.code).get({ source: 'server' }).then(doc => ({ item, doc })).catch(() => null)
+  ));
+  const updated = {}, gone = new Set();
+  results.forEach(r => {
+    if (!r) return;
+    if (r.doc.exists) updated[r.item.code] = r.doc.data();
+    else if (!(r.doc.metadata && r.doc.metadata.fromCache)) gone.add(r.item.code);
+  });
+  if (!Object.keys(updated).length && !gone.size) return;
+  // เขียนทีเดียว คงลำดับเดิม (saveOrderToLocal ทีละใบจะดันขึ้นบนสุดจนลำดับสลับ)
+  const now = loadLocalOrders().filter(x => !gone.has(x.code)).map(x => updated[x.code] || x);
+  try { localStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(now)); } catch (e) {}
+  if (gone.size) {
+    if (lastOrder && gone.has(lastOrder.code)) lastOrder = null;
+    if (Array.isArray(statusCloudResults)) statusCloudResults = statusCloudResults.filter(o => !gone.has(o.code));
   }
-  if (changed && currentTab === 'status') render();
+  if (currentTab === 'status') render();
 }
 
 // ===== กระดานคิวของร้าน (orderBoard): เห็นแค่ ตัวอักษรแรกชื่อ / รหัสบางส่วน / วันรับ / สถานะ =====

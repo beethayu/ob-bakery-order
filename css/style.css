@@ -771,3 +771,5 @@
   .design-note label { display: block; font-size: 14px; font-weight: 700; color: var(--primary-dark); margin-bottom: 4px; }
   .design-note input { display: block; width: 100%; min-width: 0; box-sizing: border-box; font-size: 16px; min-height: 46px; }
   .sheet-img img { transition: opacity .15s; }
+.season-note .season-row{margin-top:6px}
+.season-note .season-sub{font-size:13px;opacity:.85}

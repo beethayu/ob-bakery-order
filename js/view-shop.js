@@ -83,7 +83,7 @@ function paintMenuSheet() {
           <p class="sheet-desc">${esc(item.desc)}</p>
         </div>
       </div>
-      ${item.seasons ? `<div class="season-note">🧧 รับออเดอร์เฉพาะ: ${item.seasons.map(s => `<b>${s.label}</b> ${esc(formatThaiDate(s.from))} – ${esc(formatThaiDate(s.to))}`).join(" · ")}</div>` : ""}
+      ${item.seasons ? `<div class="season-note">🧧 รับออเดอร์เฉพาะช่วงเทศกาล${item.seasons.map(s => `<div class="season-row"><b>${esc(s.label)}</b> · สั่งได้ ${esc(formatThaiDate(s.from))} – ${esc(formatThaiDate(s.to))}${s.note ? `<br><span class="season-sub">${esc(s.note)}</span>` : ""}</div>`).join("")}</div>` : ""}
       ${item.designs ? designPickerHtml(item) : ''}
       <div class="size-grid">
         ${item.options.map((opt, idx) => `

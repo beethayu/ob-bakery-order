@@ -30,7 +30,7 @@ const SEASONS_PUIFAI = [
 ];
 
 // ราคาปุยฝ้าย (แก้ตัวเลขตรงนี้ที่เดียว)
-const PUIFAI_PRICE = { box2: 25, box4: 50 };
+const PUIFAI_PRICE = { box2: 25, box4: 50 }; // ร้านยืนยันแล้ว 9 ธ.ค. 69
 
 // photo = รูปบนการ์ด/ป๊อปอัป · options[].photo = รูปเฉพาะขนาดนั้น (สลับตามที่เลือก)
 // designs = แบบหน้าเค้กให้เลือก (ราคาเท่ากัน) · needNote = ต้องพิมพ์รายละเอียด (ไปต่อท้ายชื่อในออเดอร์ → LINE/หลังบ้านเห็นเอง)
@@ -172,9 +172,9 @@ const FREE_ADDONS = [
   { id: 'topper_hny_en_gold', pool: 'topper', short: 'ป้าย HNY อังกฤษ-ทอง', name: 'ป้าย Happy New Year สีทอง', emoji: '🎊', imgs: ['images/addons/topper-hny-en-gold.jpg'] },
   { id: 'topper_hbd_white_caps', pool: 'topper', short: 'ป้าย HBD ขาว-พิมพ์ใหญ่', name: 'ป้าย Happy Birthday ขาว ตัวพิมพ์ใหญ่', emoji: '🎂', imgs: ['images/addons/topper-hbd-white-caps.jpg'] },
   { id: 'topper_hbd_white_mix', pool: 'topper', short: 'ป้าย HBD ขาว-ตัวเขียน', name: 'ป้าย Happy Birthday ขาว ตัวเขียน', emoji: '🎂', imgs: ['images/addons/topper-hbd-white-mix.jpg'] },
-  { id: 'candle_small', pool: 'candle', short: 'เทียนวันเกิดกล่องเล็ก', name: 'เทียนวันเกิดกล่องเล็ก', emoji: '🕯️', detail: '1 กล่อง = 5 แท่ง สีพาสเทล', imgs: ['images/addons/candle-small.jpg'] }
+  { id: 'candle_small', pool: 'candle', short: 'เทียนวันเกิดกล่องเล็ก', name: 'เทียนวันเกิดกล่องเล็ก', emoji: '🕯️', detail: '1 แพ็ค = 10 แท่ง สีพาสเทล', imgs: ['images/addons/candle-small.jpg'] }
 ];
-// detail = บรรทัดรายละเอียดใต้ชื่อบนการ์ด + ในภาพใหญ่ (แก้ที่นี่ · '5 แท่ง' ของเทียนกล่องเล็กนับจากรูป รอร้านยืนยัน)
+// detail = บรรทัดรายละเอียดใต้ชื่อบนการ์ด + ในภาพใหญ่ (แก้ที่นี่)
 // ของเสริม: จ่ายเพิ่มตามราคา · needDigits = ต้องกรอกตัวเลขเทียน
 const ADDON_ITEMS = [
   { id: 'plate_set', short: 'ชุดจานกระดาษ', name: 'ชุดจานกระดาษ (จาน 5 + ช้อน 5 + มีดตัดเค้ก 1)', price: 15, unit: 'ชุด', emoji: '🍽️', detail: 'จาน 5 · ช้อน 5 · มีดตัดเค้ก 1 (สำหรับ 5 คน)', imgs: ['images/addons/plate-set.jpg'] },

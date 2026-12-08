@@ -43,8 +43,8 @@
   "customerType": "new",
   "status": "รอโอนมัดจำ",
   "importedToKitchen": false,
-  "items": [{ "menuId": "coffee_almond", "name": "เค้กกาแฟอัลมอนด์", "sizeLabel": "2 ปอนด์ (7")", "size": 2, "price": 690, "qty": 1 }],
-  "total": 690
+  "items": [{ "menuId": "coffee_almond", "name": "เค้กกาแฟอัลมอนด์", "sizeLabel": "2 ปอนด์", "size": 2, "price": 670, "qty": 1 }],
+  "total": 670
 }
 ```
 

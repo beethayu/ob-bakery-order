@@ -38,9 +38,9 @@ const MENU_ITEMS = [
     desc: 'เค้กกาแฟเนื้อนุ่มหอมกรุ่น สลับชั้นบัตเตอร์ครีมกาแฟละมุนลิ้น จัดเต็มท็อปปิ้งคาราเมลอัลมอนด์อบกรอบ หอมมันเคี้ยวเพลิน',
     options: [
       { label: '1 ปอนด์', size: 1, price: 390 },
-      { label: '2 ปอนด์', size: 2, price: 690 },
+      { label: '2 ปอนด์', size: 2, price: 670 },
       { label: '3 ปอนด์', size: 3, price: 990 },
-      { label: '4 ปอนด์', size: 4, price: 1290 }
+      { label: '4 ปอนด์', size: 4, price: 1270 }
     ]
   },
   {
@@ -51,9 +51,9 @@ const MENU_ITEMS = [
     desc: 'เค้กช็อกโกแลตเนื้อนุ่มเข้มข้น ตัดด้วยบัตเตอร์ครีมเนียนละมุน ท็อปคาราเมลอัลมอนด์อบกรอบเต็มหน้า หอมมันลงตัว',
     options: [
       { label: '1 ปอนด์', size: 1, price: 390 },
-      { label: '2 ปอนด์', size: 2, price: 690 },
+      { label: '2 ปอนด์', size: 2, price: 670 },
       { label: '3 ปอนด์', size: 3, price: 990 },
-      { label: '4 ปอนด์', size: 4, price: 1290 }
+      { label: '4 ปอนด์', size: 4, price: 1270 }
     ]
   },
   {
@@ -64,9 +64,9 @@ const MENU_ITEMS = [
     desc: 'เนื้อเค้กช็อกโกแลตนุ่มฟู เคลือบซอสช็อกโกแลตหน้านิ่มเข้มข้น หอมละมุน หวานกำลังดี ละลายในปากทุกคำ',
     options: [
       { label: '1 ปอนด์', size: 1, price: 350 },
-      { label: '2 ปอนด์', size: 2, price: 620 },
-      { label: '3 ปอนด์', size: 3, price: 890 },
-      { label: '4 ปอนด์', size: 4, price: 1190 }
+      { label: '2 ปอนด์', size: 2, price: 590 },
+      { label: '3 ปอนด์', size: 3, price: 850 },
+      { label: '4 ปอนด์', size: 4, price: 1150 }
     ]
   },
   {

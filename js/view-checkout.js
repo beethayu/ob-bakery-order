@@ -327,7 +327,7 @@ async function confirmSubmitOrder() {
     customerType: formState.customerType === 'new' ? 'new' : 'regular', // org → 'regular' (Rules รับแค่ 2 ค่า) + แท็กใน note
     status: formState.customerType === 'new' ? 'รอโอนมัดจำ' : 'รอยืนยันคิว',
     importedToKitchen: false,
-    items: cart.map(c => ({ menuId: c.menuId, name: c.name, sizeLabel: c.sizeLabel, size: c.size, price: c.price, qty: c.qty })),
+    items: cart.map(c => Object.assign({ menuId: c.menuId, name: c.name, sizeLabel: c.sizeLabel, size: c.size, price: c.price, qty: c.qty }, c.design ? { design: c.design } : {}, c.designNote ? { designNote: c.designNote } : {})),
     addons: selectedAddons(),
     total,
     delivery: buildDeliveryInfo(total, addrVal, mapVal)

@@ -77,13 +77,14 @@ function paintMenuSheet() {
     <div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(item.name)}">
       <button type="button" class="sheet-close" aria-label="ปิด" onclick="closeMenuSheet()">✕</button>
       <div class="sheet-top">
-        <div class="sheet-img">${item.photo ? `<img src="${item.photo}" alt="${esc(item.name)}">` : `<div class="menu-placeholder">${item.emoji || '🎂'}</div>`}</div>
+        <div class="sheet-img">${sheetPhoto(item) ? `<img src="${sheetPhoto(item)}" alt="${esc(item.name)}" id="sheetPhoto">` : `<div class="menu-placeholder">${item.emoji || '🎂'}</div>`}</div>
         <div class="sheet-info">
           <h3 class="menu-title">${esc(item.name)}</h3>
           <p class="sheet-desc">${esc(item.desc)}</p>
         </div>
       </div>
       ${item.seasons ? `<div class="season-note">🧧 รับออเดอร์เฉพาะ: ${item.seasons.map(s => `<b>${s.label}</b> ${esc(formatThaiDate(s.from))} – ${esc(formatThaiDate(s.to))}`).join(" · ")}</div>` : ""}
+      ${item.designs ? designPickerHtml(item) : ''}
       <div class="size-grid">
         ${item.options.map((opt, idx) => `
           <button type="button" class="size-btn ${cur === idx ? 'active' : ''}" data-idx="${idx}" onclick="selectMenuOpt('${item.id}', ${idx})">
@@ -106,6 +107,44 @@ function syncMenuSheet(item) {
   el.querySelectorAll('.size-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.idx) === cur));
   const add = el.querySelector('.sheet-add:not([disabled])');
   if (add) add.textContent = `+ ใส่ตะกร้า (${fmt(item.options[cur].price)} บ.)`;
+  // รูปตามขนาด/แบบที่เลือก
+  const img = document.getElementById('sheetPhoto'), src = sheetPhoto(item);
+  if (img && src && img.getAttribute('src') !== src) img.setAttribute('src', src);
+  if (item.designs) {
+    const d = curDesign(item);
+    el.querySelectorAll('.design-btn').forEach(b => b.classList.toggle('active', b.dataset.d === d.id));
+    const box = document.getElementById('designNoteBox');
+    if (box) box.hidden = !d.needNote;
+  }
+}
+
+// ---------- แบบหน้าเค้ก (เช่น ครีมช็อกโกแลต ปกติ / ลายการ์ตูน) ----------
+const selectedDesign = {}, designNote = {};
+function curDesign(item) { return (item.designs || []).find(d => d.id === selectedDesign[item.id]) || (item.designs || [])[0] || null; }
+function sheetPhoto(item) {
+  const d = curDesign(item); if (d && d.photo) return d.photo;
+  const o = item.options[selectedOption[item.id] || 0]; if (o && o.photo) return o.photo;
+  return item.photo || '';
+}
+function designPickerHtml(item) {
+  const d = curDesign(item);
+  const nd = item.designs.find(x => x.needNote);
+  return `
+      <div class="design-lbl">แบบหน้าเค้ก <span>(ราคาเท่ากัน)</span></div>
+      <div class="design-grid">
+        ${item.designs.map(x => `<button type="button" class="design-btn ${x.id === d.id ? 'active' : ''}" data-d="${x.id}" onclick="selectDesign('${item.id}','${x.id}')">${esc(x.label)}</button>`).join('')}
+      </div>
+      ${nd ? `<div class="design-note" id="designNoteBox" ${d.needNote ? '' : 'hidden'}>
+        <label for="designNoteIn">${esc(nd.notePrompt || 'รายละเอียด')} *</label>
+        <input type="text" id="designNoteIn" maxlength="80" placeholder="${esc(nd.notePlaceholder || '')}" value="${esc(designNote[item.id] || '')}" oninput="designNote['${item.id}']=this.value">
+      </div>` : ''}`;
+}
+function selectDesign(menuId, id) {
+  selectedDesign[menuId] = id;
+  const item = MENU_ITEMS.find(m => m.id === menuId);
+  if (item) syncMenuSheet(item);
+  const d = item && curDesign(item);
+  if (d && d.needNote) { const f = document.getElementById('designNoteIn'); if (f) f.focus(); }
 }
 function selectMenuOpt(menuId, idx) {
   selectedOption[menuId] = idx;
@@ -113,6 +152,18 @@ function selectMenuOpt(menuId, idx) {
 }
 // ใส่ตะกร้าจากป๊อปอัป: ปิดป๊อปอัปก่อน แล้วอัปเดตเฉพาะป้ายบนการ์ด + แถบตะกร้า (ไม่วาดหน้าใหม่ ไม่กระชากจอ)
 function addFromSheet(menuId) {
+  const item = MENU_ITEMS.find(m => m.id === menuId);
+  const d = item && curDesign(item);
+  if (d && d.needNote && !String(designNote[menuId] || '').trim()) {
+    const f = document.getElementById('designNoteIn');
+    if (f) {
+      f.classList.add('is-invalid');
+      if (!document.getElementById('designNoteErr')) f.insertAdjacentHTML('afterend', `<div class="field-err" id="designNoteErr">⚠️ กรุณา${esc(d.notePrompt || 'กรอกรายละเอียด')}</div>`);
+      f.oninput = () => { designNote[menuId] = f.value; f.classList.remove('is-invalid'); const e = document.getElementById('designNoteErr'); if (e) e.remove(); };
+      f.focus();
+    }
+    return;
+  }
   closeMenuSheet();
   addToCart(menuId);
 }
@@ -122,11 +173,15 @@ function addToCart(menuId) {
   if (!item || itemClosedMsg(item)) return;
   const optIdx = selectedOption[menuId] || 0;
   const opt = item.options[optIdx];
-  const key = `${menuId}__${opt.label}`;
+  // แบบหน้าเค้ก → ต่อท้ายชื่อในออเดอร์ (LINE/หลังบ้าน/ใบจัดของเห็นเอง · หลังบ้านจับสูตรจาก menuId)
+  const d = curDesign(item);
+  const note = d && d.needNote ? String(designNote[menuId] || '').trim().slice(0, 80) : '';
+  const name = d ? `${item.name} (${d.needNote ? `${d.label.replace(/^แบบ/, '')}: ${note}` : d.label})` : item.name;
+  const key = `${menuId}__${opt.label}__${d ? d.id + '|' + note : ''}`;
   const found = cart.find(c => c.key === key);
   if (found) found.qty += 1;
-  else cart.push({ key, menuId, name: item.name, sizeLabel: opt.label, size: opt.size, price: opt.price, qty: 1 });
-  showToast(`เพิ่ม "${item.name} (${opt.label})" ลงตะกร้าแล้ว`);
+  else cart.push(Object.assign({ key, menuId, name, sizeLabel: opt.label, size: opt.size, price: opt.price, qty: 1 }, d ? { design: d.id } : {}, note ? { designNote: note } : {}));
+  showToast(`เพิ่ม "${name} (${opt.label})" ลงตะกร้าแล้ว`);
   if (currentTab === 'shop' && document.getElementById('mc_' + menuId)) refreshShopBadge(menuId);
   else render();
 }

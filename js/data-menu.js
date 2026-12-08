@@ -29,13 +29,18 @@ const SEASONS_PUIFAI = [
   { label: 'สารทจีน', from: '2027-08-02', to: '2027-08-14' }
 ];
 
+// ราคาปุยฝ้าย (แก้ตัวเลขตรงนี้ที่เดียว)
+const PUIFAI_PRICE = { box2: 25, box4: 50 };
+
+// photo = รูปบนการ์ด/ป๊อปอัป · options[].photo = รูปเฉพาะขนาดนั้น (สลับตามที่เลือก)
+// designs = แบบหน้าเค้กให้เลือก (ราคาเท่ากัน) · needNote = ต้องพิมพ์รายละเอียด (ไปต่อท้ายชื่อในออเดอร์ → LINE/หลังบ้านเห็นเอง)
 const MENU_ITEMS = [
   {
     id: 'coffee_almond',
     name: 'เค้กกาแฟอัลมอนด์',
-    badge: '⭐ ขายดีอันดับ 1',
-    photo: 'assets/cake-almond.jpg',
-    desc: 'เค้กกาแฟเนื้อนุ่มหอมกรุ่น สลับชั้นบัตเตอร์ครีมกาแฟละมุนลิ้น จัดเต็มท็อปปิ้งคาราเมลอัลมอนด์อบกรอบ หอมมันเคี้ยวเพลิน',
+    badge: '⭐ ขายดี',
+    photo: 'images/cakes/almond.jpg',
+    desc: 'เค้กกาแฟนุ่ม ๆ หอมกรุ่น สลับครีมกาแฟเนียนละมุน โรยอัลมอนด์คาราเมลกรอบเต็มหน้า หวานกำลังดี ไม่เลี่ยน ไม่ใส่สารกันเสีย อร่อยแบบสบายใจ',
     options: [
       { label: '1 ปอนด์', size: 1, price: 390 },
       { label: '2 ปอนด์', size: 2, price: 670 },
@@ -47,8 +52,8 @@ const MENU_ITEMS = [
     id: 'choc_almond',
     name: 'เค้กช็อกโกแลตอัลมอนด์',
     badge: '⭐ ขายดี',
-    photo: 'assets/cake-almond.jpg',
-    desc: 'เค้กช็อกโกแลตเนื้อนุ่มเข้มข้น ตัดด้วยบัตเตอร์ครีมเนียนละมุน ท็อปคาราเมลอัลมอนด์อบกรอบเต็มหน้า หอมมันลงตัว',
+    photo: 'images/cakes/almond.jpg',
+    desc: 'เค้กช็อกโกแลตนุ่มเข้มกำลังดี ตัดด้วยครีมเนียนเบา ท็อปอัลมอนด์คาราเมลกรอบหอมมัน หวานพอดี ไม่เลี่ยน ไม่ใส่สารกันเสีย กินได้เรื่อย ๆ',
     options: [
       { label: '1 ปอนด์', size: 1, price: 390 },
       { label: '2 ปอนด์', size: 2, price: 670 },
@@ -60,8 +65,8 @@ const MENU_ITEMS = [
     id: 'choc_fudge',
     name: 'เค้กช็อกโกแลตหน้านิ่ม',
     badge: '🍫 ยอดนิยม',
-    photo: 'assets/cake-choc-ny.jpg',
-    desc: 'เนื้อเค้กช็อกโกแลตนุ่มฟู เคลือบซอสช็อกโกแลตหน้านิ่มเข้มข้น หอมละมุน หวานกำลังดี ละลายในปากทุกคำ',
+    photo: 'images/cakes/choc-fudge.jpg',
+    desc: 'เนื้อเค้กช็อกโกแลตนุ่มฟู เคลือบซอสช็อกโกแลตหน้านิ่มละลายในปาก หอมโกโก้ หวานกำลังดี ไม่เลี่ยน ไม่ใส่สารกันเสีย',
     options: [
       { label: '1 ปอนด์', size: 1, price: 350 },
       { label: '2 ปอนด์', size: 2, price: 590 },
@@ -73,8 +78,8 @@ const MENU_ITEMS = [
     id: 'orange_fudge',
     name: 'เค้กส้มหน้านิ่ม',
     badge: '🍊 สดชื่น',
-    photo: 'assets/cake-orange.jpg',
-    desc: 'เนื้อเค้กส้มนุ่มเบา ราดซอสส้มโฮมเมดรสเปรี้ยวอมหวานฉ่ำๆ สดชื่นไม่เลี่ยน ท็อปด้วยเนื้อส้มแมนดารินหวานฉ่ำเต็มหน้า',
+    photo: 'images/cakes/orange-fudge.jpg',
+    desc: 'เนื้อเค้กส้มนุ่มเบา ราดซอสส้มโฮมเมดเปรี้ยวอมหวาน ท็อปส้มแมนดารินฉ่ำ ๆ สดชื่น ไม่เลี่ยน ไม่ใส่สารกันเสีย อร่อยแบบสบายใจ',
     options: [
       { label: '1 ปอนด์', size: 1, price: 320 },
       { label: '2 ปอนด์', size: 2, price: 550 },
@@ -86,9 +91,9 @@ const MENU_ITEMS = [
     id: 'coffee_cream',
     name: 'เค้กครีมกาแฟ',
     badge: '',
-    photo: '',
+    photo: 'images/cakes/coffee-cream.jpg',
     emoji: '☕',
-    desc: 'เนื้อเค้กกาแฟชิฟฟ่อนนุ่มเบา หอมกลิ่นกาแฟคั่วอ่อนๆ ปาดด้วยบัตเตอร์ครีมกาแฟเนียนนุ่ม หวานน้อยทานเพลินไม่เลี่ยน',
+    desc: 'เค้กกาแฟเนื้อนุ่มเบา ปาดครีมกาแฟเนียน ๆ หอมกาแฟอ่อน ๆ หวานน้อย ทานเพลินไม่เลี่ยน ไม่ใส่สารกันเสีย',
     options: [
       { label: '1 ปอนด์', size: 1, price: 320 },
       { label: '2 ปอนด์', size: 2, price: 550 },
@@ -100,9 +105,13 @@ const MENU_ITEMS = [
     id: 'choc_cream',
     name: 'เค้กครีมช็อกโกแลต',
     badge: '🆕 เมนูใหม่',
-    photo: '',
+    photo: 'images/cakes/choc-cream-normal.jpg',
     emoji: '🍫',
-    desc: 'เค้กช็อกโกแลตเนื้อนุ่มละมุน ปาดด้วยบัตเตอร์ครีมช็อกโกแลตเข้มข้น เนื้อครีมเนียนเบา หอมมันกำลังดี',
+    desc: 'เค้กช็อกโกแลตนุ่มละมุน ปาดครีมช็อกโกแลตเนียนเบา หวานกำลังดี ไม่เลี่ยน ไม่ใส่สารกันเสีย เลือกหน้าแบบปกติหรือลายการ์ตูนได้ (ราคาเท่ากัน)',
+    designs: [
+      { id: 'normal', label: 'แบบปกติ', photo: 'images/cakes/choc-cream-normal.jpg' },
+      { id: 'cartoon', label: 'แบบลายการ์ตูน', photo: 'images/cakes/choc-cream-cartoon.jpg', needNote: true, notePrompt: 'ระบุลายการ์ตูนที่ต้องการ', notePlaceholder: 'เช่น สไปเดอร์แมน, คิตตี้, ไดโนเสาร์' }
+    ],
     options: [
       { label: '1 ปอนด์', size: 1, price: 320 },
       { label: '2 ปอนด์', size: 2, price: 550 },
@@ -113,39 +122,40 @@ const MENU_ITEMS = [
   {
     id: 'vanilla_cake',
     name: 'เค้กวานิลลา',
-    paused: true, // ยังไม่รับออเดอร์ — เอาบรรทัดนี้ออกเมื่อพร้อมขาย
-    badge: '',
-    photo: '',
+    badge: '🆕 เมนูใหม่',
+    photo: 'images/cakes/vanilla-cream.jpg',
     emoji: '🍰',
-    desc: 'เค้กเนยวานิลลาสูตรโฮมเมด หอมกลิ่นเนยสดและวานิลลาตั้งแต่เปิดกล่อง เนื้อนุ่มฉ่ำ ทานคู่กาแฟหรือชาเข้ากันสุดๆ',
+    desc: 'เค้กวานิลลานุ่มหอมเนย ปาดครีมวานิลลาเนียนเบา แต่งดอกไม้ครีมสีหวาน หวานกำลังดี ไม่เลี่ยน ไม่ใส่สารกันเสีย',
     options: [
-      { label: '1 ปอนด์', size: 1, price: 250 },
-      { label: '2 ปอนด์', size: 2, price: 450 },
-      { label: '3 ปอนด์', size: 3, price: 650 }
+      { label: '1 ปอนด์', size: 1, price: 320 },
+      { label: '2 ปอนด์', size: 2, price: 550 },
+      { label: '3 ปอนด์', size: 3, price: 790 },
+      { label: '4 ปอนด์', size: 4, price: 990 }
     ]
   },
   {
     id: 'banana_cake',
     name: 'เค้กกล้วยหอม',
     badge: '🍌 ของฝาก',
-    photo: '',
+    photo: 'images/cakes/banana-1pc.jpg',
     emoji: '🍌',
-    desc: 'เค้กกล้วยหอมเนื้อนุ่มฉ่ำ ไม่ฝืดคอ หอมกลิ่นกล้วยหอมสุกเต็มคำ หวานกำลังดี อบสดใหม่ทุกวัน',
+    desc: 'เค้กกล้วยหอมเนื้อนุ่มชุ่ม หอมกล้วยสุกเต็มคำ โรยเมล็ดฟักทองกับงา หวานกำลังดี ไม่ใส่สารกันเสีย อบใหม่ทุกวัน',
     options: [
-      { label: 'กล่อง 1 ชิ้น', size: null, price: 13 },
-      { label: 'กล่อง 2 ชิ้น', size: null, price: 25 }
+      { label: 'กล่อง 1 ชิ้น', size: null, price: 13, photo: 'images/cakes/banana-1pc.jpg' },
+      { label: 'กล่อง 2 ชิ้น', size: null, price: 25, photo: 'images/cakes/banana-2pc.jpg' }
     ]
   },
   {
     id: 'puifai',
     name: 'ปุยฝ้ายมงคล',
     badge: '🌸 มงคล',
-    photo: '',
+    photo: 'images/cakes/puifai-2pc.jpg',
     emoji: '🌸',
-    desc: 'ปุยฝ้ายเนื้อนุ่มฟู หอมกลิ่นมะลิ สีสันสวยงาม เหมาะสำหรับไหว้และเป็นของฝากเทศกาล (กล่อง 4 ลูก ราคาเดียว)',
+    desc: 'ปุยฝ้ายเนื้อนุ่มฟู สีสวยน่ารัก หวานอ่อน ๆ ไม่ใส่สารกันเสีย เหมาะไหว้และเป็นของฝากเทศกาล',
     seasons: SEASONS_PUIFAI,
     options: [
-      { label: 'กล่อง 4 ลูก', size: null, price: 50 }
+      { label: 'กล่อง 2 ชิ้น', size: null, price: PUIFAI_PRICE.box2, photo: 'images/cakes/puifai-2pc.jpg' },
+      { label: 'กล่อง 4 ชิ้น', size: null, price: PUIFAI_PRICE.box4, photo: 'images/cakes/puifai-4pc.jpg' }
     ]
   }
 ];

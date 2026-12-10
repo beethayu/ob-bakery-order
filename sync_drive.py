@@ -47,7 +47,7 @@ def find_projects():
 def git_info(path):
     try:
         out = subprocess.run(["git", "-C", path, "log", "-1", "--format=%h %ci %s"],
-                             capture_output=True, text=True, encoding="utf-8", timeout=15)
+                             capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15)
         return out.stdout.strip() or "(ไม่มีข้อมูล git)"
     except Exception:
         return "(ไม่มีข้อมูล git)"
@@ -87,6 +87,12 @@ def find_drive_dir():
 
 
 def main():
+    # คอนโซล Windows (cp874) พิมพ์อีโมจิไม่ได้ → บังคับ utf-8 กันสคริปต์ล้มตอน print
+    for s in (sys.stdout, sys.stderr):
+        try:
+            s.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
     ap = argparse.ArgumentParser(description="รวมโค้ด OB Bakery ลง Google Drive")
     ap.add_argument("--out", help="โฟลเดอร์ปลายทาง (ข้ามการหา Google Drive อัตโนมัติ)")
     args = ap.parse_args()

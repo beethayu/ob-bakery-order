@@ -11,7 +11,7 @@ function addonQty(id) { if (!formState.addons) formState.addons = {}; return for
 // สรุปโควต้าของแถม: { topper: {quota, used}, candle: {quota, used} }
 function addonQuota() {
   const q = poundCakeCount();
-  const used = pool => FREE_ADDONS.filter(a => a.pool === pool).reduce((s, a) => s + addonQty(a.id), 0);
+  const used = pool => FREE_ADDONS.filter(a => a.pool === pool && !a.outOfStock).reduce((s, a) => s + addonQty(a.id), 0);
   return { topper: { quota: q, used: used('topper') }, candle: { quota: q, used: used('candle') } };
 }
 
@@ -19,6 +19,7 @@ function selectedAddons() {
   const left = { topper: poundCakeCount(), candle: poundCakeCount() };
   const out = [];
   FREE_ADDONS.forEach(a => {
+    if (a.outOfStock) return;
     const qty = addonQty(a.id);
     if (!qty) return;
     const freeQty = Math.min(qty, left[a.pool]);
@@ -27,6 +28,7 @@ function selectedAddons() {
     out.push({ id: a.id, kind: 'free', name: a.short, qty, freeQty, extraQty, price: ADDON_EXTRA_PRICE, amount: extraQty * ADDON_EXTRA_PRICE, unit: 'ชิ้น' });
   });
   ADDON_ITEMS.forEach(a => {
+    if (a.outOfStock) return;
     const qty = addonQty(a.id);
     if (!qty) return;
     const row = { id: a.id, kind: 'paid', name: a.short, qty, price: a.price, amount: a.price * qty, unit: a.unit };
@@ -69,13 +71,14 @@ function addonSummaryText(list) {
 
 // ข้อความป้ายที่เลือก เก็บใน field topper เดิม (หลังบ้าน/LINE รุ่นเก่ายังอ่านได้)
 function topperSummary() {
-  const t = FREE_ADDONS.filter(a => a.pool === 'topper' && addonQty(a.id)).map(a => `${a.short} ×${addonQty(a.id)}`);
+  const t = FREE_ADDONS.filter(a => a.pool === 'topper' && !a.outOfStock && addonQty(a.id)).map(a => `${a.short} ×${addonQty(a.id)}`);
   return t.length ? t.join(', ') : 'ไม่ใส่ป้าย';
 }
 
 function hasTopperAddon(o) { return (o.addons || []).some(a => a.kind === 'free' && String(a.id).startsWith('topper_')); }
 
 function changeAddon(id, d) {
+  if ([...FREE_ADDONS, ...ADDON_ITEMS].some(a => a.id === id && a.outOfStock)) return; // สินค้าหมด กดเพิ่มไม่ได้
   const before = addonQty(id);
   formState.addons[id] = Math.max(0, Math.min(20, before + d));
   if (id === 'candle_number' && !formState.addons[id]) formState.candleDigits = '';
@@ -115,10 +118,11 @@ function addonThumbHtml(a) {
   return `<button type="button" class="ox-th" aria-label="ดูรูปใหญ่ ${esc(a.name)}" onclick="openAddonLightbox('${a.id}', 0, this)">
       <img src="${a.imgs[0]}" alt="" width="44" height="44" decoding="async" onerror="addonImgFail(this)">
       <span class="ox-fallback" aria-hidden="true">${a.emoji}</span>
-      <span class="ox-zoom" aria-hidden="true">🔍</span>
+      <span class="ox-zoom" aria-hidden="true">🔍</span>${a.outOfStock ? '<span class="ox-oos-strip" aria-hidden="true">หมด</span>' : ''}
     </button>`;
 }
 function addonQtyHtml(a) {
+  if (a.outOfStock) return '<div class="ox-oos-bar">สินค้าหมด</div>';
   const q = addonQty(a.id);
   return `<div class="ox-qty">
       <button type="button" class="ox-qb" aria-label="ลด ${esc(a.short)}" onclick="changeAddon('${a.id}', -1)"${q ? '' : ' disabled'}>−</button>
@@ -128,7 +132,7 @@ function addonQtyHtml(a) {
 }
 // การ์ดป้าย/เทียนฟรี (วาง 2 คอลัมน์): รูป+ชื่อด้านบน ปุ่มจำนวนด้านล่าง
 function addonTileHtml(a) {
-  return `<div class="ox-tile${addonQty(a.id) ? ' on' : ''}">
+  return `<div class="ox-tile${addonQty(a.id) ? ' on' : ''}${a.outOfStock ? ' oos' : ''}">
       <div class="ox-top">${addonThumbHtml(a)}<button type="button" class="ox-name ox-namebtn" onclick="openAddonLightbox('${a.id}', 0, this.closest('.ox-top').querySelector('.ox-th'))">${esc(a.short)}</button></div>
       ${a.detail ? `<div class="ox-detail">${esc(a.detail)}</div>` : ''}
       ${addonQtyHtml(a)}
@@ -136,7 +140,7 @@ function addonTileHtml(a) {
 }
 // การ์ดของเสริม (2 คอลัมน์): รูป+ชื่อ+ราคา ด้านบน ปุ่มจำนวนด้านล่าง
 function addonPaidTileHtml(a) {
-  return `<div class="ox-tile${addonQty(a.id) ? ' on' : ''}">
+  return `<div class="ox-tile${addonQty(a.id) ? ' on' : ''}${a.outOfStock ? ' oos' : ''}">
       <div class="ox-top">${addonThumbHtml(a)}<div class="ox-info"><button type="button" class="ox-name ox-namebtn" onclick="openAddonLightbox('${a.id}', 0, this.closest('.ox-top').querySelector('.ox-th'))">${esc(a.short)}</button>
         <div class="ox-price">${fmt(a.price)} บ./${a.unit}${a.needDigits ? ' · <span class="ox-needtag">ต้องบอกเลข</span>' : ''}${a.imgs.length > 1 ? ` · <button type="button" class="ox-link" onclick="openAddonLightbox('${a.id}', 1)">ดูขนาด</button>` : ''}</div></div></div>
       ${a.detail ? `<div class="ox-detail">${esc(a.detail)}</div>` : ''}

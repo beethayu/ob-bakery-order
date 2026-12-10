@@ -167,11 +167,11 @@ const MENU_ITEMS = [
 const ADDON_EXTRA_PRICE = 10;
 const FREE_ADDONS = [
   { id: 'topper_hny_th_white', pool: 'topper', short: 'ป้าย HNY ไทย-ขาว', name: 'ป้ายสวัสดีปีใหม่ (ไทย) สีขาว', emoji: '🎊', imgs: ['images/addons/topper-hny-th-white.jpg'] },
-  { id: 'topper_hny_th_gold', pool: 'topper', short: 'ป้าย HNY ไทย-ทอง', name: 'ป้ายสวัสดีปีใหม่ (ไทย) สีทอง', emoji: '🎊', imgs: ['images/addons/topper-hny-th-gold.jpg'] },
+  { id: 'topper_hny_th_gold', outOfStock: true /* สินค้าหมด — เอาออกเมื่อมีของ */, pool: 'topper', short: 'ป้าย HNY ไทย-ทอง', name: 'ป้ายสวัสดีปีใหม่ (ไทย) สีทอง', emoji: '🎊', imgs: ['images/addons/topper-hny-th-gold.jpg'] },
   { id: 'topper_hny_en_white', pool: 'topper', short: 'ป้าย HNY อังกฤษ-ขาว', name: 'ป้าย Happy New Year สีขาว', emoji: '🎊', imgs: ['images/addons/topper-hny-en-white.jpg'] },
   { id: 'topper_hny_en_gold', pool: 'topper', short: 'ป้าย HNY อังกฤษ-ทอง', name: 'ป้าย Happy New Year สีทอง', emoji: '🎊', imgs: ['images/addons/topper-hny-en-gold.jpg'] },
   { id: 'topper_hbd_white_caps', pool: 'topper', short: 'ป้าย HBD ขาว-พิมพ์ใหญ่', name: 'ป้าย Happy Birthday ขาว ตัวพิมพ์ใหญ่', emoji: '🎂', imgs: ['images/addons/topper-hbd-white-caps.jpg'] },
-  { id: 'topper_hbd_white_mix', pool: 'topper', short: 'ป้าย HBD ขาว-ตัวเขียน', name: 'ป้าย Happy Birthday ขาว ตัวเขียน', emoji: '🎂', imgs: ['images/addons/topper-hbd-white-mix.jpg'] },
+  { id: 'topper_hbd_white_mix', outOfStock: true /* สินค้าหมด — เอาออกเมื่อมีของ */, pool: 'topper', short: 'ป้าย HBD ขาว-ตัวเขียน', name: 'ป้าย Happy Birthday ขาว ตัวเขียน', emoji: '🎂', imgs: ['images/addons/topper-hbd-white-mix.jpg'] },
   { id: 'candle_small', pool: 'candle', short: 'เทียนวันเกิดกล่องเล็ก', name: 'เทียนวันเกิดกล่องเล็ก', emoji: '🕯️', detail: '1 แพ็ค = 10 แท่ง สีพาสเทล', imgs: ['images/addons/candle-small.jpg'] }
 ];
 // detail = บรรทัดรายละเอียดใต้ชื่อบนการ์ด + ในภาพใหญ่ (แก้ที่นี่)

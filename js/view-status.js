@@ -74,6 +74,7 @@ function renderStatusCards(list) {
     const dv = o.delivery && o.delivery.method === 'delivery' ? o.delivery : null;
     return `
     <div class="card st-card">
+      ${readyNoticeHtml(o)}
       <div class="st-top">
         <b class="st-code">${esc(o.code)}</b>
         <span class="pill" style="${getStatusBadgeStyle(o.status)}">${esc(o.status)}</span>
@@ -131,8 +132,16 @@ const BOARD_NOTE = {
   'รอยืนยันคิว': '🔍 ร้านกำลังตรวจสอบคิวให้ครับ',
   'ยืนยันคิวแล้ว': '✅ จองคิวสำเร็จ รอถึงวันอบสดใหม่ครับ',
   'กำลังทำ': '🎂 กำลังอบและแต่งหน้าเค้ก เตรียมรับตามเวลานัด',
+  'พร้อมรับ/พร้อมส่ง': '📦 เค้กเสร็จแล้ว พร้อมรับ/พร้อมส่งตามเวลานัด',
   'ส่งมอบแล้ว': '🎉 ส่งมอบเรียบร้อยแล้ว ขอบคุณที่อุดหนุนครับ'
 };
+// กล่องแจ้งเตือนเมื่อเค้กเสร็จ (สถานะ พร้อมรับ/พร้อมส่ง จากหลังบ้าน)
+function readyNoticeHtml(o) {
+  const st = String((o && o.status) || '');
+  if (!st.includes('พร้อมรับ') && !st.includes('พร้อมส่ง')) return '';
+  const deliv = o.delivery && o.delivery.method === 'delivery';
+  return `<div class="st-ready-box">${deliv ? '📦 เค้กเสร็จพร้อมจัดส่งแล้ว รอรับตามรอบเวลาที่เลือกไว้ได้เลยค่ะ' : '📦 เค้กพร้อมรับแล้ว! เข้ามารับที่ร้านได้เลยค่ะ'}</div>`;
+}
 function boardDayLabel(d) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || '');
   if (!m) return d || 'ไม่ระบุวันรับ';

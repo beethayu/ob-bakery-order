@@ -157,6 +157,7 @@ function removeOrderFromLocal(code) {
 
 function getStatusBadgeStyle(status) {
   const st = String(status || '');
+  if (st.includes('พร้อมรับ') || st.includes('พร้อมส่ง')) return 'background:#CCFBF1;color:#0F766E;border:1px solid #5EEAD4';
   if (st.includes('ยืนยันคิวแล้ว') || st.includes('ส่งมอบแล้ว')) return 'background:var(--green-soft);color:#14532D;border:none';
   if (st.includes('ยกเลิก')) return 'background:var(--red-soft);color:var(--red);border:none';
   if (st.includes('กำลังทำ')) return 'background:#DBEAFE;color:#1D4ED8;border:none';

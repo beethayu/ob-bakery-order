@@ -13,3 +13,4 @@
   - กฎสำหรับจอมือถือให้ใส่ใน `@media (max-width: 520px)` จะได้ไม่ไปกระทบ iPad
 - ห้ามเปิด list บน collection `orders` · ห้ามใส่ token/รหัสลับในโค้ดฝั่งเว็บ
 - ถ้าทำงานบนคลาวด์ จะ push โค้ดได้ แต่ deploy Firestore Rules (`firebase deploy`) และ Apps Script (`clasp`) ไม่ได้ เพราะต้องล็อกอินในคอม → ให้บอกเจ้าของว่าต้องทำขั้นนี้จากคอม
+- **ทุกครั้งที่แก้ไขโค้ดเสร็จและก่อนจบงาน ให้รัน `python sync_drive.py` เพื่ออัปเดตไฟล์ `ob-bakery-latest.txt` ลง Google Drive เสมอ** (รวมโค้ดทั้งหน้าบ้าน+หลังบ้านเป็นไฟล์เดียว ไว้ให้ Gemini อ่าน · ต้องวาง 2 โปรเจกต์ไว้โฟลเดอร์เดียวกัน · บนคอมจะหา `G:\My Drive\ob-bakery-sync\` ให้เอง) — ถ้าทำงานบนคลาวด์ (ไม่มี Drive ในเครื่อง): รัน `python sync_drive.py --out /tmp/out` แล้วอัปโหลดทับไฟล์ `ob-bakery-latest.txt` ในโฟลเดอร์ `ob-bakery-sync` ผ่านตัวเชื่อม Google Drive แทน

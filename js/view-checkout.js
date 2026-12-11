@@ -3,7 +3,7 @@ function viewCheckout() {
   const total = cartGoodsTotal();
   const addonSum = addonTotal();
   const minDate = getMinDateStr();
-  const dv = calcDeliveryFee(formState.deliveryMethod, formState.deliveryZone, total);
+  const dv = calcDeliveryFee(formState.deliveryMethod, formState.deliveryZone, total, currentDist().km);
   const noZone = formState.deliveryMethod === 'delivery' && !dv.zone; // เลือกจัดส่งแต่ยังไม่มีโซน
   if (dv.isTbd) dv.suggestedFee = currentSuggestedFee();
   const isDeliv = formState.deliveryMethod === 'delivery';
@@ -31,10 +31,11 @@ function viewCheckout() {
       <div class="cr-total"><span>${addonSum ? 'ยอดรวม (รวมของแถม/เสริม)' : 'ยอดรวมค่าเค้ก'}</span><span>${fmt(total)} บาท</span></div>
       ${addonSum ? `<div class="cr-sub"><span>ในนี้เป็นค่าของแถมเกินสิทธิ์/ของเสริม</span><span>${fmt(addonSum)} บาท</span></div>` : ''}
       ${selectedAddons().length ? `<div class="ox-cart-sum">${addonSummaryHtml(selectedAddons())}</div>` : ''}
-      ${isDeliv ? `<div style="display:flex;justify-content:space-between;padding-top:6px;font-size:17px;color:var(--muted)">
-        <span>ค่าจัดส่ง (ชำระวันส่งของ)</span>
-        <span>${noZone ? '<b style="color:#C2410C">กรุณาเลือกโซนจัดส่ง</b>' : deliveryFeeText(dv)}</span>
-      </div>` : ''}
+      ${isDeliv ? `<div style="display:flex;justify-content:space-between;gap:8px;padding-top:6px;font-size:17px;color:var(--muted)">
+        <span>ค่าจัดส่ง${currentDist().km != null ? ` (~${fmtKm(currentDist().km)} กม.)` : ''} (ชำระวันส่งของ)</span>
+        <span style="text-align:right${dv.fee ? ';white-space:nowrap' : ''}">${noZone ? '<b style="color:#C2410C">กรุณาเลือกโซนจัดส่ง</b>' : deliveryFeeText(dv)}</span>
+      </div>
+      ${!noZone ? zoneNoticeHtml(dv, 'cr-zone-note') : ''}` : ''}
     </div>
 
     ${addonPickerHtml()}
@@ -81,17 +82,13 @@ function viewCheckout() {
         <div class="cust-type-grid co-zones co-zone-wrap" id="fZoneWrap">
           ${DELIVERY_CONFIG.zones.map(z => `
             <div class="cust-card ${formState.deliveryZone===z.id?'active':''}" role="button" tabindex="0" onclick="setDeliveryZone('${z.id}')">
-              <h4>${esc(z.name)}${z.isTbd ? '' : ` · ${z.fee} บ.`}</h4>
-              <p>${esc(z.desc)}${z.freeThreshold ? ` · ครบ ${fmt(z.freeThreshold)} บ. ส่งฟรี` : ''}</p>
+              <h4>${esc(z.name)}</h4>
+              <p>${esc(z.desc)}</p>
             </div>`).join('')}
         </div>
-        ${noZone
+        <div id="fZoneNote">${noZone
           ? `<div class="notice-box notice-amber" style="margin-top:10px">👆 กรุณาเลือกโซนจัดส่ง หรือปักหมุด/กด "ใช้ตำแหน่งตอนนี้" ด้านล่างให้ระบบเลือกให้ครับ</div>`
-          : dv.isTbd
-          ? `<div class="notice-box notice-amber" style="margin-top:10px">📍 ค่าส่งโซนนี้ร้านจะทักแจ้งตามระยะจริงหลังสั่ง (จ่ายวันส่งของ)</div>`
-          : dv.isFree
-          ? `<div class="notice-box notice-green" style="margin-top:10px">🎉 ยอดสั่งครบ ได้ส่งฟรีในโซนนี้</div>`
-          : (dv.remainingForFree > 0 ? `<div class="notice-box notice-amber" style="margin-top:10px">สั่งเพิ่มอีก <b>${fmt(dv.remainingForFree)} บาท</b> รับสิทธิ์ส่งฟรี</div>` : '')}
+          : zoneNoticeHtml(dv)}</div>
         <label class="field-lbl" style="margin-top:14px">เลือกรอบเวลาจัดส่ง *</label>
         <div class="cust-type-grid co-slots co-slots3">
           ${DELIVERY_CONFIG.timeSlots.slice().sort((a, b) => a.start.localeCompare(b.start)).map(s => `
@@ -164,7 +161,7 @@ function refreshCheckoutParts() {
   if (currentTab !== 'checkout') return;
   const tmp = document.createElement('div');
   tmp.innerHTML = viewCheckout();
-  ['coCart', 'coCustType', 'coSubmit', 'oxQty_candle_number'].forEach(id => {
+  ['coCart', 'fZoneNote', 'coCustType', 'coSubmit', 'oxQty_candle_number'].forEach(id => {
     const live = document.getElementById(id), fresh = tmp.querySelector('#' + id);
     if (live && fresh) live.innerHTML = fresh.innerHTML;
   });
@@ -256,7 +253,10 @@ function collectOrderForm() {
   else if (!isDeliv && timeVal.padStart(5, '0') < '06:30') bad('fTime', 'รับเค้กได้ตั้งแต่ 06:30 น. เป็นต้นไป');
   // จัดส่ง
   if (isDeliv) {
-    if (!DELIVERY_CONFIG.zones.some(z => z.id === formState.deliveryZone)) bad('fZoneWrap', 'กรุณาเลือกโซนจัดส่ง (หรือปักหมุด/กด "ใช้ตำแหน่งตอนนี้" ให้ระบบเลือกให้)');
+    const cd = currentDist(), autoZ = cd.km != null ? zoneForKm(cd.km, cd.lat) : null;
+    if (autoZ && DELIVERY_CONFIG.zones.some(z => z.id === formState.deliveryZone) && !sameZoneRule(formState.deliveryZone, autoZ.id))
+      bad('fZoneWrap', `หมุดห่างร้านประมาณ ${fmtKm(cd.km)} กม. ตรงกับ "${autoZ.name}" กรุณาเลือกโซนให้ตรงกับหมุด`);
+    else if (!DELIVERY_CONFIG.zones.some(z => z.id === formState.deliveryZone)) bad('fZoneWrap', 'กรุณาเลือกโซนจัดส่ง (หรือปักหมุด/กด "ใช้ตำแหน่งตอนนี้" ให้ระบบเลือกให้)');
     if (!addrVal) bad('fAddr', 'กรุณากรอกที่อยู่หรือจุดสังเกตสำหรับจัดส่ง');
     if (mapVal && !/^https?:\/\//i.test(mapVal)) bad('fMap', 'ลิงก์ต้องขึ้นต้นด้วย http:// หรือ https:// (หรือเว้นว่างไว้)');
   }
@@ -393,7 +393,7 @@ function confirmSheetHtml(f) {
   const total = cartGoodsTotal();
   const goods = cart.reduce((s, c) => s + c.price * c.qty, 0);
   const extra = total - goods;
-  const dv = calcDeliveryFee(f.isDeliv ? 'delivery' : 'pickup', formState.deliveryZone, total);
+  const dv = calcDeliveryFee(f.isDeliv ? 'delivery' : 'pickup', formState.deliveryZone, total, currentDist().km);
   const fee = f.isDeliv ? dv.fee : 0;
   const tbd = f.isDeliv && dv.isTbd;
   const isNew = formState.customerType === 'new';
@@ -416,7 +416,7 @@ function confirmSheetHtml(f) {
         ${f.isDeliv ? `
           ${row('วันส่ง', esc(formatThaiDate(f.dateVal)))}
           ${row('รอบ', esc(`${slot.label} ${slot.time}`))}
-          ${row('โซน', esc(dv.zone ? dv.zone.name : '-'))}
+          ${row('โซน', esc(dv.zone ? dv.zone.name : '-') + (currentDist().km != null ? ` (~${fmtKm(currentDist().km)} กม.)` : ''))}
           ${row('ที่อยู่', esc(f.addrVal))}
           ${row('หมุด', esc(pin))}` : `
           ${row('วันรับ', esc(formatThaiDate(f.dateVal)))}
@@ -442,7 +442,8 @@ function confirmSheetHtml(f) {
       <div class="cf-block cf-money">
         <div class="cf-h">💰 สรุปยอด · ${isNew ? '🆕 ลูกค้าใหม่' : formState.customerType === 'org' ? '🏫 โรงเรียน/หน่วยงาน' : '⭐ ลูกค้าเก่า'}</div>
         ${row(extra ? 'ค่าเค้ก + ของแถม/เสริม' : 'ค่าเค้ก', fmt(total) + ' บาท')}
-        ${f.isDeliv ? row('ค่าจัดส่ง (จ่ายวันส่ง)', tbd ? `<span class="cf-tbd">${deliveryFeeText({ isTbd: true, suggestedFee: currentSuggestedFee() })}</span>` : fee ? fmt(fee) + ' บาท' : 'ส่งฟรี') : ''}
+        ${f.isDeliv ? row('ค่าจัดส่ง (จ่ายวันส่ง)', tbd ? `<span class="cf-tbd">${deliveryFeeText({ isTbd: true, suggestedFee: currentSuggestedFee() })}</span>` : deliveryFeeText(dv)) : ''}
+        ${f.isDeliv && !dv.isFree && dv.remainingForFree > 0 ? `<div class="cf-hint">💡 สั่งเพิ่มอีก ${fmt(dv.remainingForFree)} บาท เพื่อรับสิทธิ์ส่งฟรี!</div>` : ''}
         ${isNew ? `
           <div class="cf-dep"><span>โอนมัดจำ 50% หลังกดสั่ง</span><b>${fmt(dep)} บาท</b></div>
           <div class="cf-sub">${remainLabel(total, fee, tbd)}</div>` : `
@@ -459,7 +460,8 @@ function confirmSheetHtml(f) {
 // ข้อมูลจัดส่งที่เก็บในออเดอร์ (total = ค่าเค้กอย่างเดียว · ค่าส่งอยู่ใน delivery.fee เก็บวันส่งของ)
 function buildDeliveryInfo(subtotal, address, mapLink) {
   if (formState.deliveryMethod !== 'delivery') return { method: 'pickup', fee: 0 };
-  const calc = calcDeliveryFee('delivery', formState.deliveryZone, subtotal);
+  const cd = currentDist();
+  const calc = calcDeliveryFee('delivery', formState.deliveryZone, subtotal, cd.km);
   const slot = DELIVERY_CONFIG.timeSlots.find(s => s.id === formState.deliverySlot) || DELIVERY_CONFIG.timeSlots[0];
   return {
     method: 'delivery',
@@ -470,9 +472,10 @@ function buildDeliveryInfo(subtotal, address, mapLink) {
     slotLabel: `${slot.label} (${slot.time})`,
     address,
     mapLink,
-    ...(calc.isTbd ? { feeTbd: true } : {}),
+    feeTbd: !!calc.isTbd, // ใส่ทุกออเดอร์ใหม่ (true = ร้านยืนยันค่าส่งในหลังบ้าน)
+    ...(calc.freeReason ? { freeReason: calc.freeReason } : {}), // 'zone' = โซนส่งฟรีทุกออเดอร์ · 'min' = ยอดครบ 600
     ...(calc.isTbd && currentSuggestedFee() ? { suggestedFee: currentSuggestedFee() } : {}),
-    ...(distState && distState.status === 'ok' && distState.link === String(mapLink || '').trim() ? { distanceKm: distState.km } : {})
+    ...(cd.km != null && distState.link === String(mapLink || '').trim() ? { distanceKm: cd.km } : {})
   };
 }
 
@@ -518,7 +521,7 @@ function estimateRoadKm(lat, lng) {
   return Math.round(2 * R * Math.asin(Math.sqrt(h)) * 1.25 * 10) / 10;
 }
 
-// ถาม Apps Script (ตัดจบที่ 5 วิ) → km หรือ null
+// ถาม Apps Script (ตัดจบที่ 5 วิ) → { km, lat } หรือ null (lat ใช้แยกโซนเหนือ/ใต้ร้าน)
 async function fetchRoadKm(qs) {
   if (typeof NOTIFY_URL === 'undefined' || !NOTIFY_URL) return null;
   const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
@@ -528,7 +531,9 @@ async function fetchRoadKm(qs) {
     const r = await fetch(`${NOTIFY_URL}?action=checkDist&${qs}`, ctl ? { signal: ctl.signal } : undefined);
     const data = await r.json();
     const km = data && data.ok ? Number(data.km) : NaN;
-    return isFinite(km) && km >= 0 ? km : null;
+    if (!isFinite(km) || km < 0) return null;
+    const lat = Number(data.lat);
+    return { km, lat: isFinite(lat) ? lat : null };
   } catch (e) {
     return null;
   } finally {
@@ -537,15 +542,36 @@ async function fetchRoadKm(qs) {
 }
 
 // ตั้งผลระยะ + เลือกโซนให้ · force=false = ไม่ทับโซนที่ลูกค้าเปลี่ยนเองหลังเราเลือกให้
-function applyDistance(link, km, approx, force) {
+function applyDistance(link, km, approx, force, lat) {
   const prevAuto = distState && distState.link === link ? distState.zoneId : null;
-  const z = zoneForKm(km);
-  distState = { status: 'ok', link, km, approx, zoneId: z ? z.id : null };
+  if (lat == null && distState && distState.link === link) lat = distState.lat;
+  const z = zoneForKm(km, lat);
+  distState = { status: 'ok', link, km, lat: lat != null ? Number(lat) : null, approx, zoneId: z ? z.id : null };
   const mayMove = force || !prevAuto || formState.deliveryZone === prevAuto;
   if (z && mayMove && formState.deliveryZone !== z.id) {
     formState.deliveryZone = z.id;
     renderKeepFocus();
-  } else paintDist();
+  } else { paintDist(); refreshCheckoutParts(); } // ระยะเปลี่ยน = ค่าส่งเปลี่ยน (ไม่วาดทั้งหน้า กันช่องที่พิมพ์อยู่หลุด)
+}
+
+// ระยะ + ละติจูดของหมุดปัจจุบัน (เช็กแล้วและลิงก์ยังเป็นอันเดิม) · ไม่รู้ = { km: null, lat: null }
+function currentDist() {
+  const d = distState;
+  if (d && d.status === 'ok' && d.link === String(formState.deliveryMap || '').trim()) return { km: d.km, lat: d.lat };
+  return { km: null, lat: null };
+}
+function fmtKm(km) { return Number(km).toLocaleString('th-TH', { minimumFractionDigits: 1, maximumFractionDigits: 1 }); }
+
+// กล่องแจ้งสิทธิ์ส่งฟรี/ค่าส่งของโซนที่เลือก (หน้าตะกร้า: ใต้โซน และใต้ยอดรวม)
+function zoneNoticeHtml(dv, cls) {
+  if (!dv || !dv.zone) return '';
+  const c = cls ? ` ${cls}` : '';
+  if (dv.isFree) return `<div class="notice-box notice-green${c}" style="margin-top:10px">🎉 ${dv.freeReason === 'zone' ? `${esc(dv.zone.name)} <b>ส่งฟรีทุกออเดอร์ ทุกขนาด</b>` : `ยอดสั่งครบ ${fmt(dv.zone.freeThreshold)}.- ได้รับสิทธิ์ <b>ส่งฟรีถึงหน้าบ้าน!</b>`}</div>`;
+  if (dv.remainingForFree > 0) {
+    return `<div class="notice-box notice-amber${c}" style="margin-top:10px">💡 สั่งเพิ่มอีก <b>${fmt(dv.remainingForFree)} บาท</b> เพื่อรับสิทธิ์ส่งฟรี!${dv.isTbd ? ' (ตอนนี้ยังไม่รู้ระยะ: ปักหมุดเพื่อดูค่าส่ง หรือร้านแจ้งค่าส่งตามระยะจริงหลังสั่ง)' : ` (ประหยัดค่าส่ง ${fmt(dv.fee)} บาท)`}</div>`;
+  }
+  if (dv.isTbd) return `<div class="notice-box notice-amber${c}" style="margin-top:10px">📍 ค่าส่งโซนนี้ร้านจะทักแจ้งตามระยะจริงหลังสั่ง (จ่ายวันส่งของ)</div>`;
+  return `<div class="notice-box notice-amber${c}" style="margin-top:10px">🚗 ${esc(dv.zone.name)} คิดค่าส่งตามระยะทาง ${fmt(dv.fee)} บาท (จ่ายวันส่งของ)</div>`;
 }
 
 async function checkDistance() {
@@ -558,20 +584,20 @@ async function checkDistance() {
   const ll = coordsInLink(link);
   if (ll) {
     // 1) มีพิกัด → โชว์ระยะประมาณทันที (ไม่มีกล่องรอ)
-    applyDistance(link, estimateRoadKm(Number(ll.lat), Number(ll.lng)), true, true);
+    applyDistance(link, estimateRoadKm(Number(ll.lat), Number(ll.lng)), true, true, Number(ll.lat));
     // 2) ขอระยะขับรถจริงเงียบ ๆ เบื้องหลัง · พัง/ช้า = ใช้ค่าประมาณต่อ
-    const km = await fetchRoadKm(`lat=${encodeURIComponent(ll.lat)}&lng=${encodeURIComponent(ll.lng)}`);
-    if (km != null && seq === distSeq) applyDistance(link, km, false, false);
+    const r = await fetchRoadKm(`lat=${encodeURIComponent(ll.lat)}&lng=${encodeURIComponent(ll.lng)}`);
+    if (r && seq === distSeq) applyDistance(link, r.km, false, false, Number(ll.lat));
     return;
   }
 
   // ลิงก์สั้น (ไม่มีพิกัดในลิงก์) → ต้องถาม Apps Script · รอไม่เกิน 5 วิ
   distState = { status: 'loading', link };
   paintDist();
-  const km = await fetchRoadKm(`url=${encodeURIComponent(link)}`);
+  const r = await fetchRoadKm(`url=${encodeURIComponent(link)}`);
   if (seq !== distSeq) return; // ลูกค้าเปลี่ยนลิงก์ระหว่างรอ → ทิ้งผลเก่า
-  if (km == null) { distState = { status: 'fail', link }; paintDist(); return; }
-  applyDistance(link, km, false, true);
+  if (!r) { distState = { status: 'fail', link }; paintDist(); return; }
+  applyDistance(link, r.km, false, true, r.lat);
 }
 
 // วาดทั้งหน้าใหม่แต่คืนเคอร์เซอร์ให้ช่องที่ลูกค้ากำลังพิมพ์
@@ -608,12 +634,10 @@ function distBoxHtml() {
   const how = d.approx ? 'ประมาณการตามแผนที่' : 'ระยะขับรถ';
   const z = DELIVERY_CONFIG.zones.find(x => x.id === d.zoneId);
   if (!z) return '';
-  if (z.isTbd && formState.deliveryZone === z.id) {
-    const sf = suggestFeeForKm(d.km);
-    if (sf) return `<div class="dist-box dist-far">📍 ระยะทางขับรถประมาณ <b>${km} กม.</b>${d.approx ? ' (ประมาณการ)' : ''} — ค่าส่งประเมินเบื้องต้นประมาณ <b>${fmt(sf)} บาท</b> (รอร้านยืนยันอีกครั้งครับ)</div>`;
+  if (z.id === 'outer' && formState.deliveryZone === z.id && rateFeeForKm(d.km) == null) {
     return `<div class="dist-box dist-far">📍 ระยะทางขับรถประมาณ <b>${km} กม.</b> — อยู่นอกระยะจัดส่งปกติ (เกิน ${FAR_FEE.MAX_AUTO_KM} กม.) รอร้านเช็กคิววิ่งและแจ้งค่าส่งก่อนนะครับ</div>`;
   }
-  if (formState.deliveryZone !== d.zoneId) {
+  if (!sameZoneRule(formState.deliveryZone, d.zoneId)) {
     return `<div class="dist-box dist-far">📏 หมุดห่างร้านประมาณ <b>${km} กม.</b> ซึ่งตรงกับ <b>${esc(z.name)}</b> แต่ตอนนี้เลือกโซนอื่นอยู่ — ตรวจหมุดอีกครั้ง หรือ <button type="button" class="dist-fix" onclick="setDeliveryZone('${z.id}')">ใช้${esc(z.name)}</button></div>`;
   }
   return `<div class="dist-box dist-ok">📏 ห่างร้านประมาณ <b>${km} กม.</b> (${how}) → เลือก <b>${esc(z.name)}</b> ให้แล้ว</div>`;

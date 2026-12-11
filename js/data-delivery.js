@@ -9,42 +9,68 @@ const DELIVERY_CONFIG = {
     // ต่อท้าย array (ตัวแรก = ค่าเริ่มต้น "รอบเช้า") · หน้าจอเรียงตามเวลา start
     { id: 'early', label: 'รอบเช้าตรู่', time: '07.00 – 08.00 น.', start: '07:00', desc: 'ส่งช่วงเช้า · งานบุญเช้า / โรงเรียน / งานเลี้ยงเช้า' }
   ],
+  // โซนจัดส่ง (กฎ 11 ธ.ค. 69 · ต้องตรงกับ ZONE_RULES ใน gas/Code.gs และ view-orders.js หลังบ้าน)
+  //   freeAll = ส่งฟรีทุกออเดอร์ · freeThreshold = ยอดค่าขนมครบเท่านี้ส่งฟรี ไม่ครบคิดตามระยะ (rateFeeForKm)
+  //   side = แยกโซน 15–32 กม. ตามละติจูดหมุด (ใต้ร้าน / เหนือร้าน)
+  //   ออเดอร์เก่าใช้ id เดิม (thungkhok / songphinong / far) แสดงจาก zoneName ที่เก็บในออเดอร์ได้ตามเดิม
   zones: [
-    { id: 'thungkhok', name: 'โซนทุ่งคอก / ใกล้เคียง', desc: 'ระยะไม่เกิน 5 กม.', maxKm: 5, fee: 35, freeThreshold: 600 },
-    { id: 'songphinong', name: 'โซนตัว อ.สองพี่น้อง / นอกเขต', desc: 'ระยะ 5 – 15 กม.', maxKm: 15, fee: 70, freeThreshold: 1200 },
-    // isTbd = ร้านแจ้งค่าส่งทีหลัง · ออเดอร์เก็บ fee: 0 (ตัวเลข ตาม Rules) + feeTbd: true · ห้ามขึ้นว่า "ส่งฟรี"
-    { id: 'far', name: 'ไกลกว่า 15 กม. / ต่างอำเภอ', desc: 'รอร้านเช็กคิววิ่งและแจ้งค่าส่งตามระยะจริง (ไม่มีโปรส่งฟรี)', fee: 0, freeThreshold: 0, isTbd: true }
+    { id: 'near', name: 'โซนทุ่งคอก – บางลี่', desc: 'ระยะไม่เกิน 15 กม. · ส่งฟรีทุกออเดอร์ ทุกขนาด', maxKm: 15, freeAll: true },
+    { id: 'kps', name: 'โซนกำแพงแสน / ม.เกษตรฯ', desc: '15 – 32 กม. (ทางใต้ของร้าน) · ครบ 600.- ส่งฟรี', maxKm: 32, side: 'south', freeThreshold: 600 },
+    { id: 'uthong', name: 'โซนอู่ทอง / สองพี่น้อง', desc: '15 – 32 กม. (ทางเหนือของร้าน) · ครบ 600.- ส่งฟรี', maxKm: 32, side: 'north', freeThreshold: 600 },
+    { id: 'outer', name: 'นอกเขตโปรส่งฟรี', desc: 'เกิน 32 กม. · คิดค่าส่งตามระยะทาง', freeThreshold: 0 }
   ]
 };
 
-// ค่าส่งจากยอดค่าขนม (subtotal ไม่รวมค่าส่ง) · freeThreshold 0 = ไม่มีส่งฟรี
-function calcDeliveryFee(method, zoneId, subtotal) {
-  const none = { fee: 0, isFree: false, isTbd: false, remainingForFree: 0, zone: null };
+// ค่าส่งจากยอดค่าขนม (subtotal ไม่รวมค่าส่ง) + ระยะขับรถ km (ถ้ารู้)
+// ไม่รู้ระยะ หรือเกิน FAR_FEE.MAX_AUTO_KM = isTbd (ร้านยืนยันค่าส่งในหลังบ้าน) · ห้ามขึ้น "ส่งฟรี"
+function calcDeliveryFee(method, zoneId, subtotal, km) {
+  const none = { fee: 0, isFree: false, isTbd: false, remainingForFree: 0, zone: null, freeReason: '' };
   if (method !== 'delivery') return none;
   const zone = DELIVERY_CONFIG.zones.find(z => z.id === zoneId);
   if (!zone) return none;
   const sub = Number(subtotal) || 0;
-  if (zone.isTbd) return { fee: 0, isFree: false, isTbd: true, remainingForFree: 0, zone };
-  const hasFree = zone.freeThreshold > 0;
-  const isFree = hasFree && sub >= zone.freeThreshold;
-  return { fee: isFree ? 0 : zone.fee, isFree, isTbd: false, remainingForFree: hasFree ? Math.max(0, zone.freeThreshold - sub) : 0, zone };
+  if (zone.freeAll) return { fee: 0, isFree: true, isTbd: false, remainingForFree: 0, zone, freeReason: 'zone' };
+  const th = Number(zone.freeThreshold) || 0;
+  if (th && sub >= th) return { fee: 0, isFree: true, isTbd: false, remainingForFree: 0, zone, freeReason: 'min' };
+  const rf = rateFeeForKm(km);
+  const remainingForFree = th ? th - sub : 0;
+  if (rf == null) return { fee: 0, isFree: false, isTbd: true, remainingForFree, zone, freeReason: '' };
+  return { fee: rf, isFree: false, isTbd: false, remainingForFree, zone, freeReason: '' };
 }
 
-// โซนที่ตรงกับระยะขับรถ (km) · เกินทุกโซนที่มี maxKm = โซนรอร้านแจ้งค่าส่ง (isTbd)
-function zoneForKm(km) {
-  return DELIVERY_CONFIG.zones.filter(z => z.maxKm).sort((a, b) => a.maxKm - b.maxKm).find(z => km <= z.maxKm)
-    || DELIVERY_CONFIG.zones.find(z => z.isTbd) || null;
-}
-function maxDeliveryKm() { return Math.max(...DELIVERY_CONFIG.zones.filter(z => z.maxKm).map(z => z.maxKm)); }
-
-// ===== ค่าส่งแนะนำ โซนไกล (ต้องตรงกับ FAR_FEE ใน gas/Code.gs) =====
-// 15.1–50 กม. = BASE_FEE + (กม.ที่เกิน BASE_KM × EXTRA_KM_RATE) ปัดขึ้นหลักสิบ · เกิน MAX_AUTO_KM = ร้านประเมินเอง
-const FAR_FEE = { BASE_KM: 15, BASE_FEE: 70, EXTRA_KM_RATE: 5, MAX_AUTO_KM: 50 };
-function suggestFeeForKm(km) {
+// โซนที่ตรงกับระยะขับรถ (km) + ละติจูดหมุด (lat) · 15–32 กม. ไม่รู้ lat = โซนแรกที่มี side
+function zoneForKm(km, lat) {
   km = Number(km);
-  if (!isFinite(km) || km <= FAR_FEE.BASE_KM || km > FAR_FEE.MAX_AUTO_KM) return null;
-  return Math.ceil((FAR_FEE.BASE_FEE + (km - FAR_FEE.BASE_KM) * FAR_FEE.EXTRA_KM_RATE) / 10) * 10;
+  if (!isFinite(km) || km < 0) return null;
+  const zs = DELIVERY_CONFIG.zones;
+  if (km <= 15) return zs.find(z => z.id === 'near');
+  if (km <= 32) {
+    const la = Number(lat);
+    const side = isFinite(la) && lat != null && lat !== '' ? (la < SHOP_LOCATION.lat ? 'south' : 'north') : 'south';
+    return zs.find(z => z.side === side);
+  }
+  return zs.find(z => z.id === 'outer');
 }
+// 2 โซนนี้กฎเหมือนกัน (ต่างแค่ชื่อ) → ลูกค้าสลับกันเองได้ไม่ต้องเตือน
+function sameZoneRule(a, b) {
+  if (a === b) return true;
+  const za = DELIVERY_CONFIG.zones.find(z => z.id === a), zb = DELIVERY_CONFIG.zones.find(z => z.id === b);
+  return !!(za && zb && za.side && zb.side);
+}
+function maxDeliveryKm() { return 32; }
+
+// ===== เรตค่าส่งตามระยะ (ต้องตรงกับ FAR_FEE ใน gas/Code.gs และหลังบ้าน view-orders.js) =====
+// ≤ 15 กม. = BASE_FEE · เกินนั้น + (กม.ที่เกิน × EXTRA_KM_RATE) ปัดขึ้นหลักสิบ · เกิน MAX_AUTO_KM = ร้านประเมินเอง (null)
+// ตัวอย่าง: 23 กม. = 110 บ. · 32 กม. = 160 บ. · 50 กม. = 250 บ.
+const FAR_FEE = { BASE_KM: 15, BASE_FEE: 70, EXTRA_KM_RATE: 5, MAX_AUTO_KM: 50 };
+function rateFeeForKm(km) {
+  if (km == null || km === '') return null;
+  km = Number(km);
+  if (!isFinite(km) || km < 0 || km > FAR_FEE.MAX_AUTO_KM) return null;
+  return Math.ceil((FAR_FEE.BASE_FEE + Math.max(0, km - FAR_FEE.BASE_KM) * FAR_FEE.EXTRA_KM_RATE) / 10) * 10;
+}
+// ชื่อเดิม (หน้าตะกร้าใช้เป็น "ค่าส่งประเมินเบื้องต้น" ตอนรอร้านยืนยัน)
+function suggestFeeForKm(km) { return rateFeeForKm(km); }
 
 // ค่าส่งยังรอร้านยืนยันไหม · ร้านยืนยันแล้ว = feeTbd:false (ใช้ fee จริง) · ออเดอร์เก่าไม่มี feeTbd → ดู zoneId
 function isFeeTbd(dv) {
@@ -57,5 +83,6 @@ function isFeeTbd(dv) {
 function deliveryFeeText(dv, unit) {
   if (isFeeTbd(dv)) return dv.suggestedFee ? `รอร้านยืนยัน (ประเมินเบื้องต้น ~${fmt(dv.suggestedFee)} ${unit || 'บาท'})` : 'รอร้านแจ้งตามระยะจริง';
   const f = Number(dv && dv.fee) || 0;
-  return f ? fmt(f) + ' ' + (unit || 'บาท') : 'ส่งฟรี';
+  if (f) return fmt(f) + ' ' + (unit || 'บาท');
+  return dv && (dv.freeReason === 'zone' || dv.freeReason === 'min') ? 'ส่งฟรี (โปรโมชันตามโซน)' : 'ส่งฟรี';
 }

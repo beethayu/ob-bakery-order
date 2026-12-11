@@ -9,15 +9,13 @@ const DELIVERY_CONFIG = {
     // ต่อท้าย array (ตัวแรก = ค่าเริ่มต้น "รอบเช้า") · หน้าจอเรียงตามเวลา start
     { id: 'early', label: 'รอบเช้าตรู่', time: '07.00 – 08.00 น.', start: '07:00', desc: 'ส่งช่วงเช้า · งานบุญเช้า / โรงเรียน / งานเลี้ยงเช้า' }
   ],
-  // โซนจัดส่ง (กฎ 11 ธ.ค. 69 · ต้องตรงกับ ZONE_RULES ใน gas/Code.gs และ view-orders.js หลังบ้าน)
+  // โซนจัดส่ง 3 ปุ่มตามระยะขับรถ (11 ธ.ค. 69 เย็น · ต้องตรงกับ FREE_MIN_ZONES ใน gas/Code.gs และ coRuleFee หลังบ้าน)
   //   freeAll = ส่งฟรีทุกออเดอร์ · freeThreshold = ยอดค่าขนมครบเท่านี้ส่งฟรี ไม่ครบคิดตามระยะ (rateFeeForKm)
-  //   side = แยกโซน 15–32 กม. ตามละติจูดหมุด (ใต้ร้าน / เหนือร้าน)
-  //   ออเดอร์เก่าใช้ id เดิม (thungkhok / songphinong / far) แสดงจาก zoneName ที่เก็บในออเดอร์ได้ตามเดิม
+  //   ออเดอร์เก่าใช้ id เดิม (thungkhok / songphinong / far / kps / uthong) แสดงจาก zoneName ที่เก็บในออเดอร์ได้ตามเดิม
   zones: [
-    { id: 'near', name: 'โซนทุ่งคอก – บางลี่', desc: 'ระยะไม่เกิน 15 กม. · ส่งฟรีทุกออเดอร์ ทุกขนาด', maxKm: 15, freeAll: true },
-    { id: 'kps', name: 'โซนกำแพงแสน / ม.เกษตรฯ', desc: '15 – 32 กม. (ทางใต้ของร้าน) · ครบ 600.- ส่งฟรี', maxKm: 32, side: 'south', freeThreshold: 600 },
-    { id: 'uthong', name: 'โซนอู่ทอง / สองพี่น้อง', desc: '15 – 32 กม. (ทางเหนือของร้าน) · ครบ 600.- ส่งฟรี', maxKm: 32, side: 'north', freeThreshold: 600 },
-    { id: 'outer', name: 'นอกเขตโปรส่งฟรี', desc: 'เกิน 32 กม. · คิดค่าส่งตามระยะทาง', freeThreshold: 0 }
+    { id: 'near', name: 'ส่งฟรีทุกขนาด (ไม่เกิน 15 กม.)', desc: 'ทุ่งคอก · บางลี่ · ทับกระดาน และพื้นที่ใกล้เคียง', maxKm: 15, freeAll: true },
+    { id: 'mid', name: 'ครบ 600.- ส่งฟรี (15 – 32 กม.)', desc: 'กำแพงแสน (ม.เกษตรฯ) · อู่ทอง · ตลาดเขต', maxKm: 32, freeThreshold: 600 },
+    { id: 'outer', name: 'นอกเขตโปรส่งฟรี (เกิน 32 กม.)', desc: 'คิดค่าส่งตามระยะทางจริง', freeThreshold: 0 }
   ]
 };
 
@@ -38,25 +36,14 @@ function calcDeliveryFee(method, zoneId, subtotal, km) {
   return { fee: rf, isFree: false, isTbd: false, remainingForFree, zone, freeReason: '' };
 }
 
-// โซนที่ตรงกับระยะขับรถ (km) + ละติจูดหมุด (lat) · 15–32 กม. ไม่รู้ lat = โซนแรกที่มี side
+// โซนที่ตรงกับระยะขับรถ (km) · ดูแค่ระยะ (ไม่แยกเหนือ/ใต้แล้ว · lat รับไว้เพื่อเข้ากันกับที่เรียกเดิม)
 function zoneForKm(km, lat) {
   km = Number(km);
   if (!isFinite(km) || km < 0) return null;
-  const zs = DELIVERY_CONFIG.zones;
-  if (km <= 15) return zs.find(z => z.id === 'near');
-  if (km <= 32) {
-    const la = Number(lat);
-    const side = isFinite(la) && lat != null && lat !== '' ? (la < SHOP_LOCATION.lat ? 'south' : 'north') : 'south';
-    return zs.find(z => z.side === side);
-  }
-  return zs.find(z => z.id === 'outer');
+  const id = km <= 15 ? 'near' : km <= 32 ? 'mid' : 'outer';
+  return DELIVERY_CONFIG.zones.find(z => z.id === id);
 }
-// 2 โซนนี้กฎเหมือนกัน (ต่างแค่ชื่อ) → ลูกค้าสลับกันเองได้ไม่ต้องเตือน
-function sameZoneRule(a, b) {
-  if (a === b) return true;
-  const za = DELIVERY_CONFIG.zones.find(z => z.id === a), zb = DELIVERY_CONFIG.zones.find(z => z.id === b);
-  return !!(za && zb && za.side && zb.side);
-}
+function sameZoneRule(a, b) { return a === b; }
 function maxDeliveryKm() { return 32; }
 
 // ===== เรตค่าส่งตามระยะ (ต้องตรงกับ FAR_FEE ใน gas/Code.gs และหลังบ้าน view-orders.js) =====

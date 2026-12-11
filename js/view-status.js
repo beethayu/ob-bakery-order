@@ -83,7 +83,7 @@ function renderStatusCards(list) {
         ผู้สั่ง: <b>${esc(o.name)}</b> (${isOrgOrder(o) ? '🏫 หน่วยงาน/โรงเรียน' : o.customerType==='regular'?'⭐ ลูกค้าเก่า':'🆕 ลูกค้าใหม่'})
       </div>
       <div class="st-how">${dv
-        ? `🚗 จัดส่ง <b>${formatThaiDate(o.pickupDate)} ${esc(dv.slotLabel || '')}</b><div class="st-zone">📍 ${esc(dv.zoneName || '-')}${dv.place ? ` · ${esc(dv.place)}` : ''}${dv.distanceKm ? ` (ประมาณ ${esc(String(dv.distanceKm))} กม.)` : ''}</div>`
+        ? `🚗 จัดส่ง <b>${formatThaiDate(o.pickupDate)} ${esc(dv.slotLabel || '')}</b><div class="st-zone">📍 ${dv.place ? `<b>${esc(dv.place)}</b> · ` : ''}${esc(dv.zoneName || '-')}${dv.distanceKm ? ` (ประมาณ ${esc(String(dv.distanceKm))} กม.)` : ''}</div>`
         : `🏠 รับเองที่ร้าน · <b>${formatThaiDate(o.pickupDate)} เวลา ${esc(o.pickupTime || '')} น.</b>`}</div>
       <div class="st-items">
         ${(o.items || []).map(it => `• ${esc(it.name)} ${esc(sizeText(it.sizeLabel))} × ${it.qty}`).join('<br>')}${addonSummaryHtml(o.addons)}

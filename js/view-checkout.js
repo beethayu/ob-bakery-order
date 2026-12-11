@@ -79,7 +79,7 @@ function viewCheckout() {
 
       ${isDeliv ? `
         <label class="field-lbl" id="fZoneLbl" style="margin-top:12px">เลือกโซนจัดส่ง *</label>
-        <div class="cust-type-grid co-zones co-zone-wrap" id="fZoneWrap">
+        <div class="cust-type-grid co-zones co-zones3 co-zone-wrap" id="fZoneWrap">
           ${DELIVERY_CONFIG.zones.map(z => `
             <div class="cust-card ${formState.deliveryZone===z.id?'active':''}" role="button" tabindex="0" onclick="setDeliveryZone('${z.id}')">
               <h4>${esc(z.name)}</h4>
@@ -416,7 +416,7 @@ function confirmSheetHtml(f) {
         ${f.isDeliv ? `
           ${row('วันส่ง', esc(formatThaiDate(f.dateVal)))}
           ${row('รอบ', esc(`${slot.label} ${slot.time}`))}
-          ${row('โซน', esc(dv.zone ? dv.zone.name : '-') + (currentDist().place ? ` · ${esc(currentDist().place)}` : '') + (currentDist().km != null ? ` (~${fmtKm(currentDist().km)} กม.)` : ''))}
+          ${row('พื้นที่', (currentDist().place ? `<b>${esc(currentDist().place)}</b>` + (currentDist().km != null ? ` (~${fmtKm(currentDist().km)} กม.)` : '') + '<br>' : (currentDist().km != null ? `~${fmtKm(currentDist().km)} กม. · ` : '')) + esc(dv.zone ? dv.zone.name : '-'))}
           ${row('ที่อยู่', esc(f.addrVal))}
           ${row('หมุด', esc(pin))}` : `
           ${row('วันรับ', esc(formatThaiDate(f.dateVal)))}
@@ -569,12 +569,12 @@ function fmtKm(km) { return Number(km).toLocaleString('th-TH', { minimumFraction
 function zoneNoticeHtml(dv, cls) {
   if (!dv || !dv.zone) return '';
   const c = cls ? ` ${cls}` : '';
-  if (dv.isFree) return `<div class="notice-box notice-green${c}" style="margin-top:10px">🎉 ${dv.freeReason === 'zone' ? `${esc(dv.zone.name)} <b>ส่งฟรีทุกออเดอร์ ทุกขนาด</b>` : `ยอดสั่งครบ ${fmt(dv.zone.freeThreshold)}.- ได้รับสิทธิ์ <b>ส่งฟรีถึงหน้าบ้าน!</b>`}</div>`;
+  if (dv.isFree) return `<div class="notice-box notice-green${c}" style="margin-top:10px">🎉 ${dv.freeReason === 'zone' ? `ระยะไม่เกิน 15 กม. <b>ส่งฟรีทุกออเดอร์ ทุกขนาด</b>` : `ยอดสั่งครบ ${fmt(dv.zone.freeThreshold)}.- ได้รับสิทธิ์ <b>ส่งฟรีถึงหน้าบ้าน!</b>`}</div>`;
   if (dv.remainingForFree > 0) {
     return `<div class="notice-box notice-amber${c}" style="margin-top:10px">💡 สั่งเพิ่มอีก <b>${fmt(dv.remainingForFree)} บาท</b> เพื่อรับสิทธิ์ส่งฟรี!${dv.isTbd ? ' (ตอนนี้ยังไม่รู้ระยะ: ปักหมุดเพื่อดูค่าส่ง หรือร้านแจ้งค่าส่งตามระยะจริงหลังสั่ง)' : ` (ประหยัดค่าส่ง ${fmt(dv.fee)} บาท)`}</div>`;
   }
   if (dv.isTbd) return `<div class="notice-box notice-amber${c}" style="margin-top:10px">📍 ค่าส่งโซนนี้ร้านจะทักแจ้งตามระยะจริงหลังสั่ง (จ่ายวันส่งของ)</div>`;
-  return `<div class="notice-box notice-amber${c}" style="margin-top:10px">🚗 ${esc(dv.zone.name)} คิดค่าส่งตามระยะทาง ${fmt(dv.fee)} บาท (จ่ายวันส่งของ)</div>`;
+  return `<div class="notice-box notice-amber${c}" style="margin-top:10px">🚗 คิดค่าส่งตามระยะทาง ${fmt(dv.fee)} บาท (จ่ายวันส่งของ)</div>`;
 }
 
 async function checkDistance() {
@@ -643,5 +643,5 @@ function distBoxHtml() {
   if (!sameZoneRule(formState.deliveryZone, d.zoneId)) {
     return `<div class="dist-box dist-far">📏 หมุดห่างร้านประมาณ <b>${km} กม.</b> ซึ่งตรงกับ <b>${esc(z.name)}</b> แต่ตอนนี้เลือกโซนอื่นอยู่ — ตรวจหมุดอีกครั้ง หรือ <button type="button" class="dist-fix" onclick="setDeliveryZone('${z.id}')">ใช้${esc(z.name)}</button></div>`;
   }
-  return `<div class="dist-box dist-ok">📏 ห่างร้านประมาณ <b>${km} กม.</b> ${d.place ? `(${esc(d.place)})` : `(${how})`} → เลือก <b>${esc(z.name)}</b> ให้แล้ว</div>`;
+  return `<div class="dist-box dist-ok">📏 ห่างร้านประมาณ <b>${km} กม.</b> ${d.place ? `(<b>${esc(d.place)}</b>)` : `(${how})`} → <b>${esc(z.name)}</b></div>`;
 }

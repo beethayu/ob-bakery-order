@@ -7,7 +7,7 @@
 //   พิมพ์ "หยุดแจ้งเตือน" = เอาตัวเองออก
 
 // เลขเวอร์ชันสคริปต์ (ดูได้ใน /exec และผล checkDist) → เปลี่ยนทุกครั้งที่แก้ จะได้รู้ว่า deploy ตัวไหนอยู่
-const GAS_VER = '2026-12-11b';
+const GAS_VER = '2026-12-11c';
 
 // ค่าส่งแนะนำโซนไกล (ต้องตรงกับ FAR_FEE ใน js/data-delivery.js)
 const FAR_FEE = { BASE_KM: 15, BASE_FEE: 70, EXTRA_KM_RATE: 5, MAX_AUTO_KM: 50 };
@@ -98,7 +98,7 @@ function addonLines_(list) {
 }
 
 // ป้ายสถานะค่าส่งท้ายบรรทัด 🚚 (กฎโซน 11 ธ.ค. 69 · ส่งฟรีครบ 600 = โซน kps / uthong)
-const FREE_MIN_ZONES = ['kps', 'uthong'];
+const FREE_MIN_ZONES = ['mid', 'kps', 'uthong']; // mid = ปุ่มใหม่ · kps/uthong = ออเดอร์เก่า
 const FREE_MIN = 600;
 function deliveryStatusText_(d, fee, total, tbd) {
   if (tbd) return 'รอร้านประเมินค่าส่ง';
@@ -135,7 +135,9 @@ function orderText_(o) {
     '📞 ' + (o.phone || '-'),
     isDeliv ? '🚗 จัดส่ง ' + thDate_(o.pickupDate) : '🏠 รับเองที่ร้าน ' + thDate_(o.pickupDate) + ' · ' + (o.pickupTime || '') + ' น.',
     isDeliv ? '🕙 ' + slot : null,
-    isDeliv ? '🚚 จัดส่ง: ' + (d.zoneName || '-') + (d.place ? ' · ' + String(d.place).slice(0, 80) : '') + (km != null ? ' (~' + km.toFixed(1) + ' กม.)' : ' (ไม่ได้ปักหมุด)') + ' — ' + deliveryStatusText_(d, fee, total, tbd) : null,
+    isDeliv ? '🚚 จัดส่ง: ' + (d.place
+      ? String(d.place).slice(0, 80) + (km != null ? ' (~' + km.toFixed(1) + ' กม.)' : '') + ' · ' + (d.zoneName || '-') // ชื่อตำบลจริงก่อน (จัดสายรถ)
+      : (d.zoneName || '-') + (km != null ? ' (~' + km.toFixed(1) + ' กม.)' : ' (ไม่ได้ปักหมุด)')) + ' — ' + deliveryStatusText_(d, fee, total, tbd) : null,
     tbd ? '⚠️ ค่าจัดส่ง: รอร้านประเมิน' + (km != null || sug ? ' (' + [km != null ? 'ระยะ ~' + km + ' กม.' : '', sug ? 'แนะนำ ' + fmt_(sug) + ' บ.' : ''].filter(Boolean).join(' · ') + ')' : '') + ' → ทักแจ้งลูกค้า' : null,
     isDeliv ? '📍 ' + (d.address || '-') : null,
     isDeliv && d.mapLink ? '🗺️ ' + d.mapLink : null,

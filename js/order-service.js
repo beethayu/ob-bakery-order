@@ -172,13 +172,15 @@ function updateDateWarn() {
 
 // ---- โควต้าก้อนต่อวัน: นับจาก orderBoard (สาธารณะ ไม่มีข้อมูลส่วนตัว) เฉพาะที่ไม่ยกเลิก ----
 function cartCakeCount() { return cart.filter(c => Number(c.size) > 0).reduce((s, c) => s + c.qty, 0); }
+const QUOTA_STATUSES = ['ยืนยันคิวแล้ว', 'กำลังทำ', 'พร้อมรับ/พร้อมส่ง', 'ส่งมอบแล้ว'];
 async function refreshQuota() {
   const d = (document.getElementById('fDate') || {}).value || formState.pickupDate;
   if (!dailyQuotaCakes || !firebaseReady || !db || !d) { paintQuota(d); return; }
   try {
     const snap = await db.collection('orderBoard').where('pickupDate', '==', d).get();
     let n = 0;
-    snap.forEach(x => { const b = x.data(); if (b.status !== 'ยกเลิก') n += Number(b.totalCakes != null ? b.totalCakes : b.itemCount) || 0; });
+    // นับเฉพาะออเดอร์ที่ร้านยืนยันแล้ว (กันบอทปั่นออเดอร์ปลอมให้คิวเต็มปลอม) · รอโอน/รอยืนยัน = ยังไม่กินคิว
+    snap.forEach(x => { const b = x.data(); if (QUOTA_STATUSES.includes(b.status)) n += Number(b.totalCakes != null ? b.totalCakes : b.itemCount) || 0; });
     quotaBooked[d] = n;
   } catch (e) { console.warn('quota', e); }
   paintQuota(d);

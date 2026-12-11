@@ -786,3 +786,6 @@
 /* โซนจัดส่ง 3 ปุ่ม: มือถือเรียงแถวเดียว · จอกว้าง 3 คอลัมน์ */
 .co .cust-type-grid.co-zones3 { grid-template-columns: 1fr; }
 @media (min-width: 700px) { .co .cust-type-grid.co-zones3 { grid-template-columns: repeat(3, 1fr); } }
+
+/* ช่องดักบอท (honeypot) — ซ่อนนอกจอ คนจริงไม่เห็น/กดไม่ถึง */
+.ob-hp { position: absolute !important; left: -9999px !important; top: auto; width: 1px; height: 1px; overflow: hidden; }

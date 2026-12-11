@@ -7,7 +7,7 @@
 //   พิมพ์ "หยุดแจ้งเตือน" = เอาตัวเองออก
 
 // เลขเวอร์ชันสคริปต์ (ดูได้ใน /exec และผล checkDist) → เปลี่ยนทุกครั้งที่แก้ จะได้รู้ว่า deploy ตัวไหนอยู่
-const GAS_VER = '2026-12-11c';
+const GAS_VER = '2026-12-11d';
 
 // ค่าส่งแนะนำโซนไกล (ต้องตรงกับ FAR_FEE ใน js/data-delivery.js)
 const FAR_FEE = { BASE_KM: 15, BASE_FEE: 70, EXTRA_KM_RATE: 5, MAX_AUTO_KM: 50 };
@@ -27,6 +27,7 @@ function doPost(e) {
     const body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     if (Array.isArray(body.events)) { handleLineEvents_(body.events); return out_({ ok: true }); }
     const code = String(body.code || '').toUpperCase();
+    const appCheckToken = String(body.appCheckToken || '').slice(0, 4000); // ส่งต่อให้ Firestore ตอนเปิด App Check Enforce
     if (!/^OB-\d{4}-[A-Z0-9]{4}$/.test(code)) return out_({ ok: false, error: 'bad code' });
     const cache = CacheService.getScriptCache();
     if (cache.get('sent:' + code)) return out_({ ok: true, dup: true });
@@ -34,11 +35,12 @@ function doPost(e) {
     lock.waitLock(10000);
     try {
       if (cache.get('sent:' + code)) return out_({ ok: true, dup: true });
-      const o = readOrder_(code);
+      const o = readOrder_(code, appCheckToken);
       if (!o) return out_({ ok: false, error: 'not found' });
       if (Math.abs(Date.now() - Number(o.createdAtMs || 0)) > 30 * 60 * 1000) return out_({ ok: false, error: 'old' });
-      pushLine_(orderText_(o));
       cache.put('sent:' + code, '1', 21600);
+      if (!lineBreakerAllow_(cache)) return out_({ ok: true, paused: true }); // สั่งถี่ผิดปกติ → พัก LINE (ออเดอร์ยังอยู่ใน Firestore)
+      pushLine_(orderText_(o));
     } finally { lock.releaseLock(); }
     return out_({ ok: true });
   } catch (err) {
@@ -56,8 +58,28 @@ function doGet(e) {
 
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
-function readOrder_(code) {
-  const r = UrlFetchApp.fetch(FS_DOC + encodeURIComponent(code), { muteHttpExceptions: true });
+// ===== เบรกเกอร์กันเผาโควต้า LINE: เกิน 5 ใบ/5 นาที หรือ 15 ใบ/ชม. → เตือนครั้งเดียว แล้วพักส่ง 30 นาที =====
+// นับแบบช่วงเวลา (bucket) ใน CacheService · เรียกภายใน ScriptLock ของ doPost แล้ว
+const LINE_LIMIT_5MIN = 5, LINE_LIMIT_HOUR = 15, LINE_PAUSE_SEC = 1800;
+function lineBreakerAllow_(cache) {
+  if (cache.get('line_pause')) return false;
+  const now = Date.now();
+  const k5 = 'ln5:' + Math.floor(now / 300000), k60 = 'ln60:' + Math.floor(now / 3600000);
+  const n5 = Number(cache.get(k5) || 0) + 1, n60 = Number(cache.get(k60) || 0) + 1;
+  cache.put(k5, String(n5), 600);
+  cache.put(k60, String(n60), 3900);
+  if (n5 > LINE_LIMIT_5MIN || n60 > LINE_LIMIT_HOUR) {
+    cache.put('line_pause', '1', LINE_PAUSE_SEC);
+    try { pushLine_('⚠️ พบการสั่งถี่ผิดปกติ ระบบพักแจ้งเตือน LINE ชั่วคราว 30 นาที (ตรวจสอบออเดอร์ในแดชบอร์ดหลังบ้าน)'); } catch (e) {}
+    return false;
+  }
+  return true;
+}
+
+function readOrder_(code, appCheckToken) {
+  const opt = { muteHttpExceptions: true };
+  if (appCheckToken) opt.headers = { 'X-Firebase-AppCheck': appCheckToken };
+  const r = UrlFetchApp.fetch(FS_DOC + encodeURIComponent(code), opt);
   if (r.getResponseCode() !== 200) return null;
   return fsVal_({ mapValue: { fields: JSON.parse(r.getContentText()).fields || {} } });
 }
@@ -230,10 +252,13 @@ function checkDist_(prm) {
     // ?debug=1 → ส่งเส้นทาง redirect กลับมาด้วย (ไว้ตรวจลิงก์ที่แกะไม่ออก)
     if (!ll && prm.url) ll = resolveMapLink_(String(prm.url).trim().slice(0, 500), trace);
     if (!ll) return prm.debug ? { ok: false, error: 'no coords', trace: trace } : { ok: false, error: 'no coords' };
-    const key = 'dist2_' + ll.lat.toFixed(5) + '_' + ll.lng.toFixed(5); // dist2_ = มี place (แคชเก่า dist_ ไม่มี)
+    // ปัดพิกัด 3 ตำแหน่ง (~110 ม.) กันขยับหมุดนิดเดียวหลบแคช · dist3_ = มี place
+    const key = 'dist3_' + ll.lat.toFixed(3) + '_' + ll.lng.toFixed(3);
     const cache = CacheService.getScriptCache();
     const hit = cache.get(key);
     if (hit) return JSON.parse(hit);
+    // เบรกเกอร์โควต้า Google Maps: ไม่เกิน MAPS_LIMIT_HOUR ครั้ง/ชม. (เกิน = หน้าร้านใช้ระยะประมาณ/ให้เลือกโซนเอง)
+    if (!mapsQuotaAllow_(cache)) return { ok: false, error: 'rate limit' };
     const dir = Maps.newDirectionFinder()
       .setOrigin(SHOP_LAT, SHOP_LNG)
       .setDestination(ll.lat, ll.lng)
@@ -262,6 +287,19 @@ function extractPlace_(addr) {
   const khet = grab(/\sเขต\s*([^\s]+)/);
   if (khw || khet) return [khw && 'แขวง' + khw, khet && 'เขต' + khet].filter(Boolean).join(' ');
   return '';
+}
+
+const MAPS_LIMIT_HOUR = 30;
+function mapsQuotaAllow_(cache) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) return false;
+  try {
+    const k = 'maps:' + Math.floor(Date.now() / 3600000);
+    const n = Number(cache.get(k) || 0);
+    if (n >= MAPS_LIMIT_HOUR) return false;
+    cache.put(k, String(n + 1), 3900);
+    return true;
+  } finally { lock.releaseLock(); }
 }
 
 function validLL_(lat, lng) {

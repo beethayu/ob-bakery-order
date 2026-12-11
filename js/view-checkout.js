@@ -112,6 +112,7 @@ function viewCheckout() {
       <div class="co-grid2 co-gap">
         <div>
           <label class="field-lbl" for="fName">ชื่อ-นามสกุล หรือ ชื่อเล่น *</label>
+          <div class="ob-hp" aria-hidden="true"><label>เว้นว่างไว้<input type="text" id="fObHp" name="ob_hp_x" tabindex="-1" autocomplete="off" value=""></label></div>
           <input type="text" id="fName" value="${esc(formState.name)}" placeholder="เช่น พี่นิด" autocomplete="name" oninput="formState.name=this.value">
         </div>
         <div>
@@ -199,8 +200,21 @@ function setCustType(t) {
 
 // ปุ่มเขียวหน้าตะกร้า: ตรวจฟอร์มครบ → เปิดหน้าต่างสรุปให้ลูกค้าตรวจก่อน (ยังไม่ส่ง)
 let confirmForm = null;
+// ===== กันสแปม: ช่องดักบอท (honeypot · คนจริงมองไม่เห็น) + เว้น 60 วิ หลังสั่งสำเร็จจากเครื่องเดิม =====
+const ORDER_COOLDOWN_MS = 60000;
+function honeypotFilled() { const el = document.getElementById('fObHp'); return !!(el && el.value); }
+function orderCooldownLeft() {
+  let last = 0;
+  try { last = Number(localStorage.getItem('ob_last_order_ms')) || 0; } catch (e) {}
+  const left = ORDER_COOLDOWN_MS - (Date.now() - last);
+  return left > 0 && left <= ORDER_COOLDOWN_MS ? Math.ceil(left / 1000) : 0;
+}
 function submitOrder() {
   if (isSubmitting) return;
+  if (honeypotFilled()) return; // บอทกรอกช่องที่ซ่อนไว้ → หยุดเงียบ ๆ
+  const wait = orderCooldownLeft();
+  if (wait) { showToast(`เพิ่งส่งออเดอร์ไป รอสักครู่อีก ${wait} วินาที แล้วค่อยกดสั่งใหม่นะครับ`); return; }
+  if (cart.length > 30) { showToast('สั่งได้ครั้งละไม่เกิน 30 รายการ กรุณาแยกเป็น 2 ออเดอร์นะครับ'); return; } // Rules: items ≤ 30
   const f = collectOrderForm();
   if (!f) return;
   confirmForm = f;
@@ -298,6 +312,7 @@ function collectOrderForm() {
 // ปุ่ม "ยืนยันส่งออเดอร์" ในหน้าต่างสรุป → ส่งเข้า Firestore จริง
 async function confirmSubmitOrder() {
   if (isSubmitting || !confirmForm) return;
+  if (honeypotFilled() || orderCooldownLeft()) { confirmForm = null; paintConfirmSheet(); return; }
   const { dateVal, timeVal, topperVal, noteVal, nameVal, phoneVal, fbVal, isDeliv, addrVal, mapVal } = confirmForm;
   isSubmitting = true;
   render();
@@ -353,6 +368,7 @@ async function confirmSubmitOrder() {
   }
 
   retryOrderMeta = null;
+  try { localStorage.setItem('ob_last_order_ms', String(Date.now())); } catch (e) {}
   notifyShopNewOrder(ord.code); // เด้ง LINE หาร้าน (ไม่รอผล)
   saveCustomerInfo(ord);
   showToast('ส่งออเดอร์เข้าระบบร้านเรียบร้อยแล้วครับ!');

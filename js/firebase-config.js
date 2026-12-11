@@ -9,14 +9,26 @@ const FIREBASE_CONFIG = {
   measurementId: "G-XSWQZWWMX3"
 };
 
+// App Check (reCAPTCHA Enterprise · Fraud Defense) — ยืนยันว่าคำขอมาจากเว็บร้านจริง ไม่ใช่สคริปต์บอท
+// เปิดเฉพาะบนโดเมนจริง (http/https ไม่ใช่ localhost) · เปิดไฟล์ในเครื่อง (file://) ไม่เปิด จะได้ไม่พัง
+// ⚠️ เปิด Enforce ใน Firebase Console ได้เมื่อหน้า App Check โชว์คำขอ "ผ่าน" เกือบ 100% แล้วเท่านั้น
+const APP_CHECK_SITE_KEY = '6Lc62UQuAAAAAAdoDu6C2MDOkrlNmaEgjsS8bJoP';
 let db = null;
 let firebaseReady = false;
+let appCheckReady = false;
 
 try {
   if (typeof firebase !== 'undefined') {
     if (!firebase.apps.length) {
       firebase.initializeApp(FIREBASE_CONFIG);
     }
+    try {
+      const h = location.hostname;
+      if (/^https?:$/.test(location.protocol) && h !== 'localhost' && h !== '127.0.0.1' && firebase.appCheck && APP_CHECK_SITE_KEY) {
+        firebase.appCheck().activate(new firebase.appCheck.ReCaptchaEnterpriseProvider(APP_CHECK_SITE_KEY), true);
+        appCheckReady = true;
+      }
+    } catch (e) { console.warn('App Check init warning:', e); }
     db = firebase.firestore();
     firebaseReady = true;
   }
@@ -26,9 +38,21 @@ try {
 
 // แจ้งเตือนออเดอร์ใหม่เข้า LINE ร้าน: URL เว็บแอป Apps Script (gas/Code.gs) · ว่าง = ไม่ส่ง
 const NOTIFY_URL = 'https://script.google.com/macros/s/AKfycbzI2UE9MvRfO4Q_7C-LjcRhONFmajcQPQkuVN_n_0bMdWibBoinGsnW59sMpT79B9FiWQ/exec';
-function notifyShopNewOrder(code) {
-  if (!NOTIFY_URL) return;
+// แนบ App Check token ไปด้วย (Apps Script ใช้อ่านออเดอร์จาก Firestore ตอนเปิด Enforce) · ดึงไม่ได้/เกิน 2.5 วิ = ส่งไปไม่มี token
+async function getAppCheckTokenSafe() {
+  if (!appCheckReady) return '';
   try {
-    fetch(NOTIFY_URL, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ code }) }).catch(() => {});
+    const t = await Promise.race([
+      firebase.appCheck().getToken(false).then(r => (r && r.token) || ''),
+      new Promise(res => setTimeout(() => res(''), 2500))
+    ]);
+    return t || '';
+  } catch (e) { return ''; }
+}
+async function notifyShopNewOrder(code) {
+  if (!NOTIFY_URL) return;
+  const appCheckToken = await getAppCheckTokenSafe();
+  try {
+    fetch(NOTIFY_URL, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(appCheckToken ? { code, appCheckToken } : { code }) }).catch(() => {});
   } catch (e) {}
 }

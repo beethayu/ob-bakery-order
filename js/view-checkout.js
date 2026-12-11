@@ -416,7 +416,7 @@ function confirmSheetHtml(f) {
         ${f.isDeliv ? `
           ${row('วันส่ง', esc(formatThaiDate(f.dateVal)))}
           ${row('รอบ', esc(`${slot.label} ${slot.time}`))}
-          ${row('โซน', esc(dv.zone ? dv.zone.name : '-') + (currentDist().km != null ? ` (~${fmtKm(currentDist().km)} กม.)` : ''))}
+          ${row('โซน', esc(dv.zone ? dv.zone.name : '-') + (currentDist().place ? ` · ${esc(currentDist().place)}` : '') + (currentDist().km != null ? ` (~${fmtKm(currentDist().km)} กม.)` : ''))}
           ${row('ที่อยู่', esc(f.addrVal))}
           ${row('หมุด', esc(pin))}` : `
           ${row('วันรับ', esc(formatThaiDate(f.dateVal)))}
@@ -475,7 +475,8 @@ function buildDeliveryInfo(subtotal, address, mapLink) {
     feeTbd: !!calc.isTbd, // ใส่ทุกออเดอร์ใหม่ (true = ร้านยืนยันค่าส่งในหลังบ้าน)
     ...(calc.freeReason ? { freeReason: calc.freeReason } : {}), // 'zone' = โซนส่งฟรีทุกออเดอร์ · 'min' = ยอดครบ 600
     ...(calc.isTbd && currentSuggestedFee() ? { suggestedFee: currentSuggestedFee() } : {}),
-    ...(cd.km != null && distState.link === String(mapLink || '').trim() ? { distanceKm: cd.km } : {})
+    ...(cd.km != null && distState.link === String(mapLink || '').trim() ? { distanceKm: cd.km } : {}),
+    ...(cd.place && distState.link === String(mapLink || '').trim() ? { place: cd.place } : {}) // ต./อ. จาก Google
   };
 }
 
@@ -533,7 +534,8 @@ async function fetchRoadKm(qs) {
     const km = data && data.ok ? Number(data.km) : NaN;
     if (!isFinite(km) || km < 0) return null;
     const lat = Number(data.lat);
-    return { km, lat: isFinite(lat) ? lat : null };
+    const place = typeof data.place === 'string' ? data.place.trim().slice(0, 80) : '';
+    return { km, lat: isFinite(lat) ? lat : null, place };
   } catch (e) {
     return null;
   } finally {
@@ -542,11 +544,12 @@ async function fetchRoadKm(qs) {
 }
 
 // ตั้งผลระยะ + เลือกโซนให้ · force=false = ไม่ทับโซนที่ลูกค้าเปลี่ยนเองหลังเราเลือกให้
-function applyDistance(link, km, approx, force, lat) {
+function applyDistance(link, km, approx, force, lat, place) {
   const prevAuto = distState && distState.link === link ? distState.zoneId : null;
   if (lat == null && distState && distState.link === link) lat = distState.lat;
   const z = zoneForKm(km, lat);
-  distState = { status: 'ok', link, km, lat: lat != null ? Number(lat) : null, approx, zoneId: z ? z.id : null };
+  // place (ต./อ.) มาจากผล GAS เท่านั้น · ระยะประมาณการยังไม่มี
+  distState = { status: 'ok', link, km, lat: lat != null ? Number(lat) : null, approx, zoneId: z ? z.id : null, place: approx ? '' : (place || '') };
   const mayMove = force || !prevAuto || formState.deliveryZone === prevAuto;
   if (z && mayMove && formState.deliveryZone !== z.id) {
     formState.deliveryZone = z.id;
@@ -557,8 +560,8 @@ function applyDistance(link, km, approx, force, lat) {
 // ระยะ + ละติจูดของหมุดปัจจุบัน (เช็กแล้วและลิงก์ยังเป็นอันเดิม) · ไม่รู้ = { km: null, lat: null }
 function currentDist() {
   const d = distState;
-  if (d && d.status === 'ok' && d.link === String(formState.deliveryMap || '').trim()) return { km: d.km, lat: d.lat };
-  return { km: null, lat: null };
+  if (d && d.status === 'ok' && d.link === String(formState.deliveryMap || '').trim()) return { km: d.km, lat: d.lat, place: d.place || '' };
+  return { km: null, lat: null, place: '' };
 }
 function fmtKm(km) { return Number(km).toLocaleString('th-TH', { minimumFractionDigits: 1, maximumFractionDigits: 1 }); }
 
@@ -587,7 +590,7 @@ async function checkDistance() {
     applyDistance(link, estimateRoadKm(Number(ll.lat), Number(ll.lng)), true, true, Number(ll.lat));
     // 2) ขอระยะขับรถจริงเงียบ ๆ เบื้องหลัง · พัง/ช้า = ใช้ค่าประมาณต่อ
     const r = await fetchRoadKm(`lat=${encodeURIComponent(ll.lat)}&lng=${encodeURIComponent(ll.lng)}`);
-    if (r && seq === distSeq) applyDistance(link, r.km, false, false, Number(ll.lat));
+    if (r && seq === distSeq) applyDistance(link, r.km, false, false, Number(ll.lat), r.place);
     return;
   }
 
@@ -597,7 +600,7 @@ async function checkDistance() {
   const r = await fetchRoadKm(`url=${encodeURIComponent(link)}`);
   if (seq !== distSeq) return; // ลูกค้าเปลี่ยนลิงก์ระหว่างรอ → ทิ้งผลเก่า
   if (!r) { distState = { status: 'fail', link }; paintDist(); return; }
-  applyDistance(link, r.km, false, true, r.lat);
+  applyDistance(link, r.km, false, true, r.lat, r.place);
 }
 
 // วาดทั้งหน้าใหม่แต่คืนเคอร์เซอร์ให้ช่องที่ลูกค้ากำลังพิมพ์
@@ -640,5 +643,5 @@ function distBoxHtml() {
   if (!sameZoneRule(formState.deliveryZone, d.zoneId)) {
     return `<div class="dist-box dist-far">📏 หมุดห่างร้านประมาณ <b>${km} กม.</b> ซึ่งตรงกับ <b>${esc(z.name)}</b> แต่ตอนนี้เลือกโซนอื่นอยู่ — ตรวจหมุดอีกครั้ง หรือ <button type="button" class="dist-fix" onclick="setDeliveryZone('${z.id}')">ใช้${esc(z.name)}</button></div>`;
   }
-  return `<div class="dist-box dist-ok">📏 ห่างร้านประมาณ <b>${km} กม.</b> (${how}) → เลือก <b>${esc(z.name)}</b> ให้แล้ว</div>`;
+  return `<div class="dist-box dist-ok">📏 ห่างร้านประมาณ <b>${km} กม.</b> ${d.place ? `(${esc(d.place)})` : `(${how})`} → เลือก <b>${esc(z.name)}</b> ให้แล้ว</div>`;
 }

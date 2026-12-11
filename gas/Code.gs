@@ -7,7 +7,7 @@
 //   พิมพ์ "หยุดแจ้งเตือน" = เอาตัวเองออก
 
 // เลขเวอร์ชันสคริปต์ (ดูได้ใน /exec และผล checkDist) → เปลี่ยนทุกครั้งที่แก้ จะได้รู้ว่า deploy ตัวไหนอยู่
-const GAS_VER = '2026-12-11a';
+const GAS_VER = '2026-12-11b';
 
 // ค่าส่งแนะนำโซนไกล (ต้องตรงกับ FAR_FEE ใน js/data-delivery.js)
 const FAR_FEE = { BASE_KM: 15, BASE_FEE: 70, EXTRA_KM_RATE: 5, MAX_AUTO_KM: 50 };
@@ -135,7 +135,7 @@ function orderText_(o) {
     '📞 ' + (o.phone || '-'),
     isDeliv ? '🚗 จัดส่ง ' + thDate_(o.pickupDate) : '🏠 รับเองที่ร้าน ' + thDate_(o.pickupDate) + ' · ' + (o.pickupTime || '') + ' น.',
     isDeliv ? '🕙 ' + slot : null,
-    isDeliv ? '🚚 จัดส่ง: ' + (d.zoneName || '-') + (km != null ? ' (~' + km.toFixed(1) + ' กม.)' : ' (ไม่ได้ปักหมุด)') + ' — ' + deliveryStatusText_(d, fee, total, tbd) : null,
+    isDeliv ? '🚚 จัดส่ง: ' + (d.zoneName || '-') + (d.place ? ' · ' + String(d.place).slice(0, 80) : '') + (km != null ? ' (~' + km.toFixed(1) + ' กม.)' : ' (ไม่ได้ปักหมุด)') + ' — ' + deliveryStatusText_(d, fee, total, tbd) : null,
     tbd ? '⚠️ ค่าจัดส่ง: รอร้านประเมิน' + (km != null || sug ? ' (' + [km != null ? 'ระยะ ~' + km + ' กม.' : '', sug ? 'แนะนำ ' + fmt_(sug) + ' บ.' : ''].filter(Boolean).join(' · ') + ')' : '') + ' → ทักแจ้งลูกค้า' : null,
     isDeliv ? '📍 ' + (d.address || '-') : null,
     isDeliv && d.mapLink ? '🗺️ ' + d.mapLink : null,
@@ -228,7 +228,7 @@ function checkDist_(prm) {
     // ?debug=1 → ส่งเส้นทาง redirect กลับมาด้วย (ไว้ตรวจลิงก์ที่แกะไม่ออก)
     if (!ll && prm.url) ll = resolveMapLink_(String(prm.url).trim().slice(0, 500), trace);
     if (!ll) return prm.debug ? { ok: false, error: 'no coords', trace: trace } : { ok: false, error: 'no coords' };
-    const key = 'dist_' + ll.lat.toFixed(5) + '_' + ll.lng.toFixed(5);
+    const key = 'dist2_' + ll.lat.toFixed(5) + '_' + ll.lng.toFixed(5); // dist2_ = มี place (แคชเก่า dist_ ไม่มี)
     const cache = CacheService.getScriptCache();
     const hit = cache.get(key);
     if (hit) return JSON.parse(hit);
@@ -236,15 +236,30 @@ function checkDist_(prm) {
       .setOrigin(SHOP_LAT, SHOP_LNG)
       .setDestination(ll.lat, ll.lng)
       .setMode(Maps.DirectionFinder.Mode.DRIVING)
+      .setLanguage('th')
       .getDirections();
     const leg = dir && dir.routes && dir.routes[0] && dir.routes[0].legs && dir.routes[0].legs[0];
     if (!leg || !leg.distance) return { ok: false, error: 'no route' };
-    const res = { ok: true, km: Math.round(leg.distance.value / 100) / 10, lat: ll.lat, lng: ll.lng };
+    const res = { ok: true, km: Math.round(leg.distance.value / 100) / 10, lat: ll.lat, lng: ll.lng, place: extractPlace_(leg.end_address) };
     cache.put(key, JSON.stringify(res), 21600);
     return res;
   } catch (err) {
     return { ok: false, error: String(err).slice(0, 120) };
   }
+}
+
+// ที่อยู่ปลายทางจาก Google (ภาษาไทย) → "ต.ทับกระดาน อ.สองพี่น้อง" / "แขวงxx เขตyy" · ไม่เจอ = ''
+// ตัวอย่างที่อยู่: "Unnamed Road ตำบล ทับกระดาน อำเภอสองพี่น้อง สุพรรณบุรี 72110 ประเทศไทย"
+function extractPlace_(addr) {
+  const a = ' ' + String(addr || '').replace(/ประเทศไทย|Thailand/gi, ' ').replace(/\b\d{5}\b/g, ' ').replace(/,/g, ' ') + ' ';
+  const grab = re => { const m = a.match(re); return m ? m[1].trim() : ''; };
+  const tam = grab(/(?:ตำบล|\sต\.)\s*([^\s]+)/);
+  const amp = grab(/(?:อำเภอ|\sอ\.)\s*([^\s]+)/);
+  if (tam || amp) return [tam && 'ต.' + tam, amp && 'อ.' + amp].filter(Boolean).join(' ');
+  const khw = grab(/\sแขวง\s*([^\s]+)/);
+  const khet = grab(/\sเขต\s*([^\s]+)/);
+  if (khw || khet) return [khw && 'แขวง' + khw, khet && 'เขต' + khet].filter(Boolean).join(' ');
+  return '';
 }
 
 function validLL_(lat, lng) {

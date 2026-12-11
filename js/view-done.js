@@ -14,7 +14,7 @@ function buildOrderSummaryText(o) {
     o.fbName ? `Facebook: ${o.fbName}` : null,
     dv ? `จัดส่ง: ${formatThaiDate(o.pickupDate)}` : `วันรับเค้ก: ${formatThaiDate(o.pickupDate)} เวลา ${o.pickupTime} น.`,
     dv ? `รอบส่ง: ${String(dv.slotLabel || '').replace(/\s*\((.*)\)\s*$/, ' $1')}` : null,
-    dv ? `โซน: ${dv.zoneName}${dv.distanceKm ? ` (~${dv.distanceKm} กม.)` : ''}` : null,
+    dv ? `โซน: ${dv.zoneName}${dv.place ? ` · ${dv.place}` : ''}${dv.distanceKm ? ` (~${dv.distanceKm} กม.)` : ''}` : null,
     dv ? `ที่อยู่: ${dv.address}` : null,
     dv && dv.mapLink ? `แผนที่: ${dv.mapLink}` : null,
     '',
@@ -144,7 +144,7 @@ function viewDone() {
         <div class="done-sum">
           • ผู้สั่ง: ${esc(o.name)} (โทร. ${esc(o.phone)}${o.fbName ? ` | FB: ${esc(o.fbName)}` : ''})<br>
           ${dv
-            ? `• จัดส่ง: <b>${formatThaiDate(o.pickupDate)} ${esc(dv.slotLabel)}</b> · ${esc(dv.zoneName)}${dv.distanceKm ? ` (~${esc(String(dv.distanceKm))} กม.)` : ''}<br>• ที่อยู่: ${esc(dv.address)}<br>`
+            ? `• จัดส่ง: <b>${formatThaiDate(o.pickupDate)} ${esc(dv.slotLabel)}</b> · ${esc(dv.zoneName)}${dv.place ? ` · ${esc(dv.place)}` : ''}${dv.distanceKm ? ` (~${esc(String(dv.distanceKm))} กม.)` : ''}<br>• ที่อยู่: ${esc(dv.address)}<br>`
             : `• วันรับเค้ก: <b>${formatThaiDate(o.pickupDate)} เวลา ${o.pickupTime} น.</b><br>`}
           ${hasTopperAddon(o) ? '' : `• ป้ายหน้าเค้ก: ${esc(o.topper)}<br>`}
           ${o.note ? `• หมายเหตุ: ${esc(o.note)}<br>` : ''}

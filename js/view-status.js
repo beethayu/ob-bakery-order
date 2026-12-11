@@ -107,7 +107,7 @@ function verRowHtml() {
   const dev = typeof APP_BUILD === 'undefined' || APP_BUILD === '__BUILD__';
   const m = /^(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})/.exec(dev ? '' : APP_BUILD);
   const mon = ['', 'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
-  const txt = m ? `${+m[3]} ${mon[+m[2]]} ${m[4]}:${m[5]} น.` : 'ไฟล์ในเครื่อง';
+  const txt = m ? `${+m[3]} ${mon[+m[2]]}` : 'ไฟล์ในเครื่อง'; // โชว์แค่วันที่ (ไม่บอกเวลา)
   return `<div class="ver-row">เวอร์ชันเว็บ: ${txt}
     <button type="button" class="btn btn-outline btn-sm" style="width:auto;margin-left:6px" onclick="statusCheckUpdate()">🔄 เช็กอัปเดต</button>
     <div id="updResult" style="margin-top:6px;min-height:20px"></div></div>`;

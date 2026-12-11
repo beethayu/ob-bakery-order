@@ -554,7 +554,7 @@
   .sheet-img .menu-placeholder { font-size: 40px; }
   .sheet-info { min-width: 0; }
   .sheet-info .menu-title { font-size: 18px; margin: 0 0 4px; }
-  .sheet-desc { margin: 0; font-size: 14.5px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .sheet-desc { margin: 0; font-size: 14.5px; color: var(--muted); } /* โชว์คำอธิบายเต็ม ไม่ตัด ... */
   .sheet .size-grid { margin-bottom: 12px; }
   .sheet .size-btn { min-height: 54px; }
   .sheet-add { width: 100%; min-height: 50px; font-size: 18px; }

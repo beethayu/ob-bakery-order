@@ -1,0 +1,4 @@
+*.md
+*.py
+__pycache__/
+gas/
